@@ -22,7 +22,7 @@ jobs:
       - name: Analyse statique
         run: |
           ~/.local/bin/uv tool run pyflakes src tests outils
-          shellcheck -s bash macos/sosie-app.sh macos/construire_app.sh "Installer Sosie.command" "macos/Reconstruire l'application.command" tests/lancer_tests.sh
+          shellcheck -s bash macos/sosie-app.sh macos/construire_app.sh "Installer Sosie.command" "macos/Reconstruire l'application.command" tests/lancer_tests.sh tests/verifier_application.sh tests/verifier_documents.sh
           shellcheck -s sh installer.sh
       - name: R (fichiers .rds et .RData des tests)
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends r-base-core
@@ -37,9 +37,17 @@ jobs:
       matrix:
         systeme: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.systeme }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
+      - name: R
+        uses: r-lib/actions/setup-r@v2
+      - name: Pandoc
+        uses: r-lib/actions/setup-pandoc@v2
+      - name: Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+      - name: Paquets R pour Quarto et R Markdown
+        run: Rscript -e 'install.packages(c("rmarkdown", "knitr"), repos = "https://cloud.r-project.org")'
       - name: Installer Sosie.command, comme un double-clic
         env:
           SOSIE_SANS_DOCK: "1"
@@ -55,11 +63,15 @@ jobs:
             grep -q "^RESULTAT $attendu" "$j" || { echo "Manquant : $attendu"; exit 1; }
           done
           grep -q "^RESULTAT application=ok" "$j"
+          grep -q "^RESULTAT essai_executer_R=0" "$j"
+          grep -q "^RESULTAT essai_verifier_R=0" "$j"
           test -f "$HOME/Applications/Sosie.app/Contents/Resources/sosie-app.sh"
           test -f "$HOME/Applications/Sosie.app/Contents/Resources/sosie/installer.sh"
       - name: Bac à sable et coupure d'Internet
         run: ~/.local/share/uv/tools/sosie/bin/python tests/verifier_bac_a_sable.py
       - name: Toutes les actions de l'application, sur des données fictives
         run: bash tests/verifier_application.sh
+      - name: R, Quarto, R Markdown et Jupyter dans le bac à sable
+        run: bash tests/verifier_documents.sh
       - name: Non-régression et cohérence de la documentation
         run: bash tests/lancer_tests.sh
