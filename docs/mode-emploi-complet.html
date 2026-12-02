@@ -268,9 +268,10 @@ sosie verifier
    - Un fichier de référence sans donnée personnelle (nomenclature publique…) : range-le dans <code>references/</code>,
      il sera copié.
    - Sur Mac, le script tourne dans un bac à sable de macOS : il ne peut ni écrire dans le dossier du projet, ni
-     relire le sosie, ni se connecter à Internet (les connexions locales, vers ton propre Mac, restent permises :
-     R en parallèle, Jupyter). Installe donc les paquets R ou Python avant, et range dans <code>references/</code> les
-     fichiers qu’il téléchargerait. Si un accès à Internet est indispensable et sans risque :
+     relire le sosie, ni se connecter à Internet, ni même résoudre un nom de domaine. Les connexions locales, vers
+     ton propre Mac, restent permises (R en parallèle, Jupyter) ; les prises Unix sont refusées (rare : un
+     <code>multiprocessing.Manager</code> en Python). Installe donc les paquets R ou Python avant, et range dans
+     <code>references/</code> les fichiers qu’il téléchargerait. Si un accès à Internet est indispensable et sans risque :
      <code>sosie executer --internet scripts/x.R</code>, après avoir relu le script. Pour le reste, il garde tes droits :
      parcours-le avant de le lancer (fichiers lus et écrits, aucun chemin absolu).</p>
 </li>

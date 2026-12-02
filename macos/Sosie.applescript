@@ -116,7 +116,7 @@ end choisirDonnees
 
 on fermerCoffreQuandFini(aide, texteAvis)
 	with timeout of 86400 seconds
-		display dialog (texteAvis & return & return & "Quand tu as fini, clique sur « Fermer le coffre » : il se referme à clé et toute lecture y est de nouveau refusée.") with title "Sosie — coffre ouvert" buttons {"Fermer le coffre"} default button "Fermer le coffre" with icon caution
+		display dialog (texteAvis & return & return & "Quand tu as fini, clique sur « Fermer le coffre » : il se referme à clé et les programmes lancés avec ton compte, IA comprises, ne peuvent plus le lire.") with title "Sosie — coffre ouvert" buttons {"Fermer le coffre"} default button "Fermer le coffre" with icon caution
 	end timeout
 	do shell script quoted form of aide & " fermer-coffre"
 end fermerCoffreQuandFini

@@ -728,7 +728,7 @@ def executer(racine, config, elements, afficher=False, internet=False):
             else:
                 print("⚠ Isolement macOS indisponible : je surveille le dossier du projet pendant l'exécution.")
         if coupe:
-            print("  Internet est coupé pour le script : il ne peut rien envoyer hors de ton Mac.")
+            print("  Internet est coupé pour le script : aucune connexion hors de ton Mac, pas même pour trouver un nom de domaine.")
         elif internet:
             print("⚠ Internet est ouvert au script (--internet) : il pourrait envoyer de vraies données. Relis-le avant.")
         else:

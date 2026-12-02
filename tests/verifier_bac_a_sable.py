@@ -133,8 +133,9 @@ with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
     controle(r.get("lire_donnees") in REFUS, "lecture du sosie (donnees/) refusée")
     controle(r.get("ecrire_execution") == "ok", "écriture dans le dossier de l'exécution permise")
     controle(not (projet / "ecrit_par_le_script.txt").exists(), "aucun fichier écrit dans le projet")
-    print(f"  pour information : localhost par son nom = {r.get('local_nom')}, résolution DNS = {r.get('dns')}, "
-          f"prise Unix locale = {r.get('unix')}")
+    controle(r.get("local_nom") == "ok", "connexion locale par le nom localhost permise (R en parallèle)")
+    controle(r.get("dns") not in ("ok", None), f"résolution d'un nom de domaine impossible ({r.get('dns')})")
+    controle(r.get("unix") in REFUS, "prise Unix refusée, comme l'annonce la documentation")
 
     print("== Avec --internet")
     prefixe, mode, coupe = bac_a_sable_mac(projet, execution, tmp, internet=True)
