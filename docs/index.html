@@ -269,6 +269,7 @@ td.rare { background: var(--framboise-fond); color: var(--framboise); font-weigh
 .liaison code { background: var(--brume); border-radius: 999px; padding: 4px 12px; color: var(--encre); font-size: 14px; white-space: nowrap; }
 .note { font-size: 15px; color: var(--doux); margin: 20px 0 0; max-width: 62em; }
 .note code { background: var(--brume); border-radius: 6px; padding: .05em .35em; }
+#installer .note { margin-top: 44px; max-width: 860px; }
 
 .feuilles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
 .document {
@@ -466,7 +467,7 @@ footer.pied .mentions a { color: var(--coffre-doux); }
 
 <header class="heros">
   <div class="contenant">
-    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac, version 1.3.1</p>
+    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac, version 1.3.2</p>
     <h1 class="double" data-double="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.">Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.</h1>
     <div class="heros-bas">
       <p class="chapo">Sosie range tes vraies données dans un coffre fermé à clé, fabrique un jumeau fictif de ta base pour que l’IA écrive les scripts dessus, puis vérifie tout ce qui ressort avant de le lui montrer.</p>
@@ -485,16 +486,16 @@ footer.pied .mentions a { color: var(--coffre-doux); }
   <div class="contenant">
     <div class="tete">
       <h2>Un cycle en quatre temps</h2>
-      <p class="intro">Choisis une étape pour voir qui fait quoi. Les vraies données ne quittent jamais ton Mac, et l’IA ne les voit jamais.</p>
+      <p class="intro">Choisis une étape pour voir qui fait quoi. Les vraies données restent sur ton Mac, dans le coffre ; l’IA ne reçoit que le sosie et des résultats vérifiés.</p>
     </div>
     <ol class="cycle">
       <li><button class="etape" type="button" aria-pressed="true" aria-controls="detail-0" data-etape="0"><span class="num">1</span><span class="nom">Le coffre</span><span class="resume">Tes vraies données, fermées à clé.</span></button></li>
       <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-1" data-etape="1"><span class="num">2</span><span class="nom">Le sosie</span><span class="resume">Un jumeau fictif, sans aucune vraie personne.</span></button></li>
       <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-2" data-etape="2"><span class="num">3</span><span class="nom">L’exécution</span><span class="resume">Le script de l’IA tourne sur les vraies données.</span></button></li>
-      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-3" data-etape="3"><span class="num">4</span><span class="nom">La vérification</span><span class="resume">Seuls les résultats sans risque reviennent à l’IA.</span></button></li>
+      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-3" data-etape="3"><span class="num">4</span><span class="nom">La vérification</span><span class="resume">Seuls les résultats jugés sans risque reviennent à l’IA.</span></button></li>
     </ol>
     <div class="detail" id="detail-0" aria-live="polite">
-      <div><h3>Le coffre</h3><p>Tes vraies données sont rangées dans <code>~/Coffre/NOM_DU_PROJET</code>, fermé à clé dès que Sosie ne s’en sert pas : toute tentative de lecture, par une IA ou par un autre programme, est refusée. Spotlight ne l’indexe pas, et un fichier témoin permet de vérifier la protection.</p></div>
+      <div><h3>Le coffre</h3><p>Tes vraies données sont rangées dans <code>~/Coffre/NOM_DU_PROJET</code>, fermé à clé dès que Sosie ne s’en sert pas : toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises. Un fichier témoin permet de vérifier la protection.</p></div>
       <dl class="roles">
         <div><dt class="toi">Toi</dt><dd>Tu choisis ta base dans Sosie : elle est déplacée dans le coffre.</dd></div>
         <div><dt class="sosie">Sosie</dt><dd>L’ouvre le temps de ses actions, puis le referme à clé.</dd></div>
@@ -510,15 +511,15 @@ footer.pied .mentions a { color: var(--coffre-doux); }
       </dl>
     </div>
     <div class="detail" id="detail-2" hidden>
-      <div><h3>L’exécution</h3><p>Quand le script tourne sur le sosie, tu le lances sur les vraies données. Il s’exécute dans le coffre : ses résultats y restent tant qu’ils n’ont pas été vérifiés.</p></div>
+      <div><h3>L’exécution</h3><p>Quand le script tourne sur le sosie, tu le lances sur les vraies données. Il s’exécute dans le coffre, coupé d’Internet par macOS : ses résultats y restent tant qu’ils n’ont pas été vérifiés.</p></div>
       <dl class="roles">
         <div><dt class="toi">Toi</dt><dd>Choisis dans Sosie « Lancer un script sur les vraies données ».</dd></div>
-        <div><dt class="sosie">Sosie</dt><dd>Exécute le script sur les vraies données, dans le coffre.</dd></div>
+        <div><dt class="sosie">Sosie</dt><dd>Exécute le script sur les vraies données, dans le coffre, sans accès à Internet.</dd></div>
         <div><dt class="ia">L’IA</dt><dd>Attend : elle ne voit encore rien.</dd></div>
       </dl>
     </div>
     <div class="detail" id="detail-3" hidden>
-      <div><h3>La vérification</h3><p>Chaque fichier produit est contrôlé : identifiants, noms, dates de naissance, petits effectifs, lignes individuelles. Seul ce qui est sans risque est copié dans <code>resultats_verifies/</code>.</p></div>
+      <div><h3>La vérification</h3><p>Chaque fichier produit est contrôlé : identifiants, noms, dates de naissance, petits effectifs, lignes individuelles. Seul ce qui passe ces contrôles est copié dans <code>resultats_verifies/</code> ; le reste attend ta relecture.</p></div>
       <dl class="roles">
         <div><dt class="sosie">Sosie</dt><dd>Classe chaque fichier : partageable, à revoir, bloqué ou à regarder.</dd></div>
         <div><dt class="toi">Toi</dt><dd>Relis les fichiers à revoir ou à regarder, si besoin.</dd></div>
@@ -626,7 +627,7 @@ SEMA-0107,KONATE M.,98.1</pre>
       <ol class="pas">
         <li><b>Clone le dépôt</b><p>Dans GitHub Desktop, choisis <span class="chemin">File › Clone Repository… › URL</span>, puis colle :</p><div class="commande"><code>https://github.com/baptistemazas-nutrition/sosie</code><button class="copier" type="button">Copier</button></div></li>
         <li><b>Lance l’installation</b><p>Dans le dossier cloné (<span class="chemin">Repository › Show in Finder</span>), double-clique sur <code>Installer Sosie.command</code>. Une fenêtre de Terminal installe l’outil, le coffre fermé à clé, la protection et l’application, puis fait un essai complet sur des données fictives.</p></li>
-        <li><b>Ouvre Sosie</b><p>L’application est dans le Dock et le Launchpad. Choisis <span class="chemin">Nouveau projet</span>, donne un nom, indique ta base : elle part dans le coffre, le sosie est fabriqué et le projet s’ouvre dans VS Code.</p></li>
+        <li><b>Ouvre Sosie</b><p>L’application est dans le Dock ; Spotlight la trouve aussi. Choisis <span class="chemin">Nouveau projet</span>, donne un nom, indique ta base : elle part dans le coffre, le sosie est fabriqué et le projet s’ouvre dans VS Code.</p></li>
       </ol>
     </div>
     <div class="panneau" id="p-terminal" role="tabpanel" aria-labelledby="onglet-terminal" hidden>
@@ -638,9 +639,10 @@ SEMA-0107,KONATE M.,98.1</pre>
     <div class="panneau" id="p-zip" role="tabpanel" aria-labelledby="onglet-zip" hidden>
       <ol class="pas">
         <li><b>Télécharge l’archive</b><p>Télécharge <a href="https://github.com/baptistemazas-nutrition/sosie/archive/refs/heads/main.zip">sosie-main.zip</a>, puis double-clique dessus pour la décompresser.</p></li>
-        <li><b>Ouvre l’installateur</b><p>Fais un clic droit sur <code>Installer Sosie.command</code>, choisis <span class="chemin">Ouvrir</span>, puis confirme avec <span class="chemin">Ouvrir</span> : macOS demande cette confirmation pour un fichier téléchargé depuis Internet.</p></li>
+        <li><b>Ouvre l’installateur</b><p>Double-clique sur <code>Installer Sosie.command</code>. macOS le bloque une première fois, car il vient d’Internet : dans <span class="chemin">Réglages Système › Confidentialité et sécurité</span>, clique sur <span class="chemin">Ouvrir quand même</span>, puis confirme. Jusqu’à macOS 14, un clic droit sur le fichier, puis <span class="chemin">Ouvrir</span>, suffit.</p></li>
       </ol>
     </div>
+    <p class="note">À faire une fois, quelle que soit la méthode : exclus le coffre de Spotlight, pour que son contenu n’entre jamais dans l’index de recherche du Mac. Dans <span class="chemin">Réglages Système › Spotlight › Confidentialité de la recherche</span>, clique sur <span class="chemin">+</span> et choisis le dossier <code>Coffre</code> de ton dossier personnel.</p>
   </div>
 </section>
 
@@ -648,11 +650,11 @@ SEMA-0107,KONATE M.,98.1</pre>
   <div class="contenant">
     <div class="tete">
       <h2>L’application, ou une commande</h2>
-      <p class="intro">Chaque action du menu de Sosie existe aussi en commande, à taper dans le terminal de VS Code, dans le dossier du projet. L’IA ne peut pas les lancer, Sosie refuse : c’est toi qui touches aux vraies données.</p>
+      <p class="intro">Les actions du quotidien existent aussi en commandes, à taper dans le terminal de VS Code, dans le dossier du projet. Celles qui touchent aux vraies données refusent de tourner si c’est une IA qui les lance : c’est toi qui les tapes.</p>
     </div>
     <ul class="lignes">
       <li><div><b>Refaire le sosie</b><p>Après un changement des vraies données ou une mise à jour de Sosie.</p></div><div class="commande"><code>sosie creer</code><button class="copier" type="button">Copier</button></div></li>
-      <li><div><b>Lancer un script sur les vraies données</b><p>Le script écrit par l’IA, une fois qu’il tourne sur le sosie.</p></div><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Lancer un script sur les vraies données</b><p>Le script écrit par l’IA, une fois qu’il tourne sur le sosie. Internet lui est coupé.</p></div><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Vérifier les résultats</b><p>Copie dans <code>resultats_verifies/</code> ce qui peut être montré à l’IA.</p></div><div class="commande"><code>sosie verifier</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>État et protection</b><p>Coffre fermé ou non, sosie, dernières exécutions, protection.</p></div><div class="commande"><code>sosie etat</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Regarder tes vraies données</b><p>Ouvre le coffre pour y déposer ou regarder des fichiers.</p></div><div class="commande"><code>sosie coffre ouvrir</code><button class="copier" type="button">Copier</button></div></li>
@@ -700,12 +702,12 @@ SEMA-0107,KONATE M.,98.1</pre>
       <h2>Ce qu’on se demande souvent</h2>
     </div>
     <div class="questions">
-      <details><summary>Ça marche avec quelle IA ?</summary><p>Avec celle que tu préfères. Un assistant de code ouvert sur le dossier du projet (Claude Code, GitHub Copilot, Cursor, Codex…) lit la fiche du sosie, écrit le script et le teste sur le sosie. Une IA de discussion (ChatGPT, Le Chat de Mistral, Gemini, l’application Claude…) l’écrit à partir de la fiche <code>FICHE_SOSIE.md</code>, que tu lui donnes. Dans les deux cas, elle ne voit que des données inventées et des résultats vérifiés. Les consignes de travail sont écrites dans <code>CLAUDE.md</code>, <code>AGENTS.md</code> et <code>GEMINI.md</code> : chaque assistant lit d’office le sien.</p></details>
-      <details><summary>L’IA peut-elle quand même lire mes vraies données ?</summary><p>Pas par erreur. Le coffre est fermé à clé dès que Sosie ne s’en sert pas : toute tentative de lecture, par une IA ou par un autre programme, est refusée. Sosie refuse de tourner quand c’est une IA qui le lance, et ses consignes interdisent à l’IA de toucher au coffre. Avec Claude Code s’ajoutent des règles d’interdiction et un bac à sable de macOS, qui bloque l’accès même si on le lui demande. L’IA ne reçoit que le sosie (dans <code>donnees/</code>) et les résultats vérifiés (dans <code>resultats_verifies/</code>), et un fichier témoin rangé dans le coffre permet de tester la protection.</p><p>Ce verrou protège des erreurs, pas d’un programme décidé à le contourner : un logiciel lancé avec ton compte pourrait remettre les droits du coffre. Pendant qu’une action de Sosie tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert : ne demande pas alors à une IA de fouiller ton ordinateur.</p></details>
+      <details><summary>Ça marche avec quelle IA ?</summary><p>Avec celle que tu préfères. Un assistant de code ouvert sur le dossier du projet (Claude Code, GitHub Copilot, Cursor, Codex…) lit la fiche du sosie, écrit le script et le teste sur le sosie. Une IA de discussion (ChatGPT, Le Chat de Mistral, Gemini, l’application Claude…) l’écrit à partir de la fiche <code>FICHE_SOSIE.md</code>, que tu lui donnes. Dans les deux cas, elle ne voit que des données inventées et des résultats vérifiés. Les consignes de travail sont écrites pour chaque assistant : <code>CLAUDE.md</code> pour Claude Code, <code>GEMINI.md</code> pour Gemini CLI, <code>AGENTS.md</code> pour Codex, Cursor et GitHub Copilot.</p></details>
+      <details><summary>L’IA peut-elle quand même lire mes vraies données ?</summary><p>Pas par erreur. Le coffre est fermé à clé dès que Sosie ne s’en sert pas : toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises. Sosie refuse d’ouvrir le coffre, de fabriquer le sosie, de lancer un script ou de vérifier des résultats quand c’est une IA qui le lui demande, et ses consignes interdisent à l’IA de toucher au coffre. Avec Claude Code s’ajoutent des règles d’interdiction et un bac à sable de macOS, qui bloque l’accès même si on le lui demande. L’IA ne reçoit que le sosie (dans <code>donnees/</code>) et les résultats vérifiés (dans <code>resultats_verifies/</code>), et un fichier témoin rangé dans le coffre permet de tester la protection. Les scripts lancés sur les vraies données tournent dans un bac à sable de macOS, sans accès à Internet.</p><p>Ce verrou protège des erreurs, pas d’un programme décidé à le contourner : un logiciel lancé avec ton compte pourrait remettre les droits du coffre. Pendant qu’une action de Sosie tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert : ne demande pas alors à une IA de fouiller ton ordinateur.</p></details>
       <details><summary>Et si mon script plante sur les vraies données alors qu’il marchait sur le sosie ?</summary><p>C’est prévu : le sosie reproduit les pièges des vraies données (formats, virgules, valeurs manquantes, codes spéciaux) pour que cela arrive rarement. Si ça plante, la vérification transmet le journal d’erreur à l’IA quand il ne contient rien d’identifiant : demande-lui de lire <code>resultats_verifies/</code> et de corriger.</p></details>
       <details><summary>Quels formats sont pris en charge ?</summary><p>CSV et TXT (séparateurs, encodages et virgules décimales conservés), Excel (feuilles, en-têtes décalés), SAS (sas7bdat, xpt), SPSS (étiquettes et manquants), Stata, Parquet, Feather, R (rds, RData avec facteurs et dates), SQLite et JSON. Les extractions du SNDS sont gérées (clés de jointure, codes, dates).</p></details>
       <details><summary>Pourquoi Claude Code est-il plus bridé dans mes autres projets ?</summary><p>Par défaut, Sosie active le bac à sable de Claude Code dans tous les projets, pour qu’aucun ne puisse lire le coffre. Si cela te gêne (écriture hors du projet, <code>git push</code>, certains sites), limite-le aux projets Sosie avec <code>sosie configurer --bac-a-sable projets</code>.</p></details>
-      <details><summary>Comment mettre à jour Sosie ?</summary><p>Ouvre Sosie et choisis « Réparer ou mettre à jour sosie » : la dernière version est récupérée et tout est réinstallé. Refais ensuite le sosie de tes projets pour profiter des corrections.</p></details>
+      <details><summary>Comment mettre à jour Sosie ?</summary><p>Ouvre Sosie et choisis « Réparer ou mettre à jour sosie » : la dernière version est téléchargée depuis GitHub (il faut Internet) et tout est réinstallé, avec un essai complet. Refais ensuite le sosie de tes projets pour profiter des corrections.</p></details>
       <details><summary>Ce que Sosie ne fait pas</summary><p>Il ne reproduit pas les liens entre variables (corrélations, IMC = poids/taille²) : les analyses faites sur le sosie n’ont pas de sens, seul le code compte. Une même clé écrite différemment selon les fichiers (<code>P-17</code> ici, <code>17</code> là) ne joint qu’environ la moitié des lignes du sosie. Et Sosie ne certifie pas l’anonymat : le cadre réglementaire de ton étude prime.</p></details>
     </div>
   </div>
@@ -717,7 +719,7 @@ SEMA-0107,KONATE M.,98.1</pre>
   <div class="contenant">
     <div>
       <a class="marque double" data-double="Sosie" href="#">Sosie</a>
-      <p>Outil local : aucune vraie donnée ne quitte ton Mac.</p>
+      <p>Outil local : Sosie n’envoie aucune donnée hors de ton Mac.</p>
     </div>
     <ul>
       <li><a href="https://github.com/baptistemazas-nutrition/sosie">Code source</a></li>
@@ -748,7 +750,7 @@ etapes.forEach(bouton => bouton.addEventListener("click", () => {
 }));
 
 const colonnes = ["id_patient", "nom", "naissance", "sexe", "imc", "ville", "traitement"];
-const traitements = ["fictif, même format", "inventé", "même décennie", "selon les fréquences", "dans la distribution", "rares masquées", "rares masquées"];
+const traitements = ["fictif, même format", "inventé", "dans la période observée", "selon les fréquences", "dans la distribution", "rares masquées", "rares masquées"];
 const vraies = [
   ["SEMA-0042", "DUPUIS Aurélie", "12/03/1961", "F", "41,2", "Créteil", "sémaglutide"],
   ["SEMA-0107", "KONATE Moussa", "05/11/1974", "M", "38,6", "Paris", "sémaglutide"],
@@ -768,12 +770,12 @@ function sosieDe() {
   const pris = new Set(vraies.map(l => l[0]));
   const noms = [...nomsFictifs].sort(() => hasard() - .5);
   const imcs = vraies.map(l => parseFloat(l[4].replace(",", "."))).sort((a, b) => a - b);
+  const annees = vraies.map(l => parseInt(l[2].slice(6), 10)).sort((a, b) => a - b);
   return vraies.map((l, i) => {
     let id;
     do { id = "SEMA-" + String(entier(1, 9999)).padStart(4, "0"); } while (pris.has(id));
     pris.add(id);
-    const decennie = parseInt(l[2].slice(6), 10) - parseInt(l[2].slice(6), 10) % 10;
-    const date = `${deux(entier(1, 28))}/${deux(entier(1, 12))}/${entier(decennie, decennie + 9)}`;
+    const date = `${deux(entier(1, 28))}/${deux(entier(1, 12))}/${entier(annees[1], annees[annees.length - 2])}`;
     const imc = (imcs[1] + hasard() * (imcs[imcs.length - 2] - imcs[1])).toFixed(1).replace(".", ",");
     const ville = frequentes.ville.includes(l[5]) ? frequentes.ville[entier(0, 2)] : "MODALITE_RARE";
     const traitement = frequentes.traitement.includes(l[6]) ? frequentes.traitement[entier(0, 1)] : "MODALITE_RARE";

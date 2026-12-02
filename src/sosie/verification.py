@@ -14,7 +14,7 @@ import pandas as pd
 from .config import DOSSIER_DONNEES, DOSSIER_VERIFIES, ErreurSosie, cle_nom
 from .execution import MANIFESTE_EXECUTION
 from .listes import MOTS_COURANTS
-from .formats import est_manquant, fichier_ignore, lire_fichier, lister_fichiers
+from .formats import destination_de, est_manquant, fichier_ignore, format_de, lire_fichier, lister_fichiers
 from .profil import (
     GENRES_DATES, codes_entite, entites_completes, est_generique, frequences_sures, jetons_nom, preparer_dates,
     profiler, sans_accents,
@@ -196,6 +196,7 @@ class Sensibles:
         self.mots_publics = set()
         self.n_individus = 0
         self.vide = True
+        self.illisibles = []
         self._index = None
 
     def index_phrases(self):
@@ -245,14 +246,21 @@ def ajouter_identifiant(sensibles, valeur):
         sensibles.forts.add(v)
 
 
+MOTIF_ILLISIBLES = "contrôle incomplet"
+
+
 def construire_sensibles(dossier_donnees, seuil):
-    tables = []
+    tables, illisibles = [], []
     for chemin, rel in lister_fichiers(dossier_donnees):
+        if format_de(chemin) is None:
+            continue
         try:
             tables.extend(t for t in lire_fichier(chemin, rel) if not t.options.get("vide"))
         except Exception:
-            continue
-    return sensibles_depuis_tables(tables, seuil)
+            illisibles.append(rel)
+    sensibles = sensibles_depuis_tables(tables, seuil)
+    sensibles.illisibles = illisibles
+    return sensibles
 
 
 def densite(valeurs, pas):
@@ -1119,7 +1127,7 @@ def verifier_fichier(chemin, rel, sensibles, seuil):
     constat = Constat()
     taille = chemin.stat().st_size
     if sensibles is None or sensibles.vide:
-        constat.revoir.append("impossible de comparer aux vraies données (copie des données de l'exécution introuvable)")
+        constat.revoir.append("impossible de comparer aux vraies données (copie introuvable, vide ou illisible)")
     if taille > TAILLE_MAX:
         balayage_brut(chemin, constat, sensibles, seuil, partiel=True)
         constat.partiel.append("fichier très volumineux : contenu vérifié en partie seulement")
@@ -1382,6 +1390,12 @@ def verifier(dossier_execution, racine_projet, seuil, forcer=(), donnees_secours
     sensibles = construire_sensibles(copie_donnees, seuil) if copie_donnees.exists() else Sensibles()
     if sensibles.vide and donnees_secours is not None and Path(donnees_secours).exists():
         sensibles = construire_sensibles(Path(donnees_secours), seuil)
+    motif_illisibles = None
+    sosie_projet = Path(racine_projet) / DOSSIER_DONNEES
+    reproduits = [rel for rel in sensibles.illisibles if (sosie_projet / destination_de(rel, format_de(rel))[0]).exists()]
+    if reproduits:
+        motif_illisibles = (f"{MOTIF_ILLISIBLES} : {len(reproduits)} fichier(s) de vraies données illisible(s) "
+                            "pendant la vérification, identifiants non comparés")
     resultats = []
     for k, (chemin, rel) in enumerate(sorties, 1):
         try:
@@ -1398,6 +1412,9 @@ def verifier(dossier_execution, racine_projet, seuil, forcer=(), donnees_secours
         if bloquant:
             statut = BLOQUE
             raisons = raisons + ["le nom du fichier contient une valeur identifiante"]
+        if motif_illisibles and statut in (OK, REVOIR):
+            statut = REVOIR
+            raisons = raisons + [motif_illisibles]
         resultats.append({"fichier": rel, "statut": statut, "raisons": raisons, "details": details, "force": False,
                           "constat": constat, "nom_masque": masque,
                           "affiche": f"fichier n°{k} (nom masqué)" if masque else rel})
@@ -1450,6 +1467,8 @@ def verifier(dossier_execution, racine_projet, seuil, forcer=(), donnees_secours
         f"- Script(s) : {', '.join('`' + c + '`' for c in commande if c)}",
         f"- Vérifiée le {dt.datetime.now().strftime('%d/%m/%Y à %H:%M')} — seuil des petits effectifs : {seuil} individus",
         f"- Code de retour : {manifeste.get('code_retour')}" + (" (le script s'est arrêté sur une erreur)" if manifeste.get("code_retour") not in (0, None) else ""),
+        f"- Isolement : {'bac à sable de macOS' if manifeste.get('bac_a_sable') else 'aucun bac à sable'} ; "
+        f"Internet pendant l'exécution : {manifeste.get('internet', 'non renseigné')}",
         "",
         "| Fichier | Statut | Raisons |",
         "|---|---|---|",
@@ -1465,6 +1484,11 @@ def verifier(dossier_execution, racine_projet, seuil, forcer=(), donnees_secours
     publiques += ["", "Les fichiers restés dans le coffre ne sont pas visibles ici. Pour un fichier ⚠️ ou ⛔, adapte le script "
                   "(effectifs masqués, résultats agrégés) puis l'utilisateur relance `sosie executer`."]
     detaillees += ["", "## Détails (reste dans le coffre)", ""]
+    if sensibles.illisibles:
+        detaillees.append("### Vraies données illisibles pendant la vérification")
+        detaillees += [f"- `{rel}`" + (" (reproduit dans le sosie : contrôle incomplet)" if rel in reproduits
+                                        else " (jamais reproduit dans le sosie)") for rel in sensibles.illisibles]
+        detaillees.append("")
     for r in resultats:
         if r["details"]:
             detaillees.append(f"### `{r['fichier']}`")

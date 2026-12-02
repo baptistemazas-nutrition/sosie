@@ -85,9 +85,10 @@ def info(texte):
 AIDE = f"""sosie {__version__} — travailler avec l'IA sans lui montrer les vraies données
 
 Le principe : tes vraies données restent dans un coffre (~/Coffre), fermé à clé dès que sosie ne s'en
-sert pas : toute lecture y est alors refusée. sosie fabrique un SOSIE fictif (mêmes fichiers, mêmes colonnes,
-mêmes formats, valeurs inventées) sur lequel l'IA écrit et teste les scripts. Tu lances ensuite le même
-script sur les vraies données.
+sert pas : toute lecture y est alors refusée aux programmes lancés avec ton compte, IA comprises.
+sosie fabrique un SOSIE fictif (mêmes fichiers, mêmes colonnes, mêmes formats, valeurs inventées) sur
+lequel l'IA écrit et teste les scripts. Tu lances ensuite le même script sur les vraies données, dans le
+coffre (et, sur Mac, sans accès à Internet).
 
   1. sosie projet MON_PROJET        crée le projet + son espace dans le coffre
   2. (déplace tes vraies données dans ~/Coffre/MON_PROJET/donnees)
@@ -226,7 +227,7 @@ def cmd_configurer(args):
         afficher_test_protection(coffre)
     print()
     if fermer_coffre(coffre):
-        bien("Coffre fermé à clé : seul sosie l'ouvre, le temps de ses actions. Le reste du temps, toute lecture y est refusée, à une IA comme à un autre programme.")
+        bien("Coffre fermé à clé : seul sosie l'ouvre, le temps de ses actions. Le reste du temps, toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises.")
     elif ouvertures_actives(sauf=os.getpid()):
         info("Coffre ouvert par une autre commande sosie en cours : il se fermera à clé quand elle aura fini.")
     else:
@@ -790,8 +791,18 @@ RE_PAQUET_R = re.compile(r"there is no package called [‘'`\"]?([A-Za-z0-9._]+)
 RE_PAQUET_PY = re.compile(r"No module named [‘'`\"]?([A-Za-z0-9._]+)")
 
 
+RE_RESEAU = re.compile(r"cannot open URL|Could not resolve host|resolve host|unable to access index for repository|"
+                       r"URLError|NewConnectionError|ConnectionError|Max retries exceeded|nodename nor servname|"
+                       r"Name or service not known|name resolution|Failed to connect to|Network is unreachable|"
+                       r"Couldn't connect to server|getaddrinfo")
+
+
 def diagnostiquer_echec(journal, infos):
     conseils_ = []
+    if infos.get("internet_coupe") and RE_RESEAU.search(journal):
+        conseils_.append("Le script a voulu accéder à Internet, coupé pendant l'exécution pour que les vraies données ne puissent "
+                         "pas sortir. Installe les paquets avant (dans R ou le Terminal) et range les fichiers à télécharger "
+                         "dans references/. Si un accès est indispensable et sans risque : sosie executer --internet …")
     paquets_r = sorted(set(RE_PAQUET_R.findall(journal)))
     paquets_py = sorted(set(RE_PAQUET_PY.findall(journal)))
     if paquets_r:
@@ -808,7 +819,7 @@ def diagnostiquer_echec(journal, infos):
         conseils_.append("Un fichier attendu est absent : si un autre script le fabrique, lance-les à la suite "
                          "(sosie executer scripts/prepa.R scripts/analyse.R) ; s'il est statique (logo, liste de codes), "
                          "range-le dans references/.")
-    if infos.get("bac_a_sable") and ("Operation not permitted" in journal or "Permission denied" in journal):
+    if infos.get("bac_a_sable") and not conseils_ and ("Operation not permitted" in journal or "Permission denied" in journal):
         conseils_.append("Le script a peut-être utilisé un chemin absolu (vers le projet, le Bureau…) : utilise des chemins "
                          "relatifs (donnees/…, resultats/…).")
     if re.search(r"command not found|introuvable|not found", journal) and not conseils_:
@@ -822,7 +833,7 @@ def cmd_executer(args):
     refuser_si_ia("executer")
     racine, config = exiger_projet()
     controler_avant_execution(racine, config)
-    dossier, code, infos = executer(racine, config, list(args.cible or []), afficher=args.afficher)
+    dossier, code, infos = executer(racine, config, list(args.cible or []), afficher=args.afficher, internet=args.internet)
     try:
         journal = (dossier / JOURNAL).read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -929,7 +940,7 @@ def seuil_du_projet(args, config):
 
 def cmd_verifier(args):
     from .execution import MANIFESTE_EXECUTION, derniere_execution
-    from .verification import BLOQUE, LIBELLES, OK, conseils, verifier
+    from .verification import BLOQUE, LIBELLES, MOTIF_ILLISIBLES, OK, conseils, verifier
 
     refuser_si_ia("verifier")
     racine, config = exiger_projet()
@@ -968,6 +979,9 @@ def cmd_verifier(args):
             if conseil:
                 print(f"       → {conseil}")
     print()
+    if any(MOTIF_ILLISIBLES in raison for r in resultats for raison in r["raisons"]):
+        alerte("Des vraies données reproduites dans le sosie n'ont pas pu être relues pendant la vérification (fichier modifié "
+               "ou endommagé, module manquant) : par prudence, rien n'est classé ✅. Lance « sosie etat », puis relance sosie verifier.")
     if copies:
         bien(f"{len(copies)} fichier(s) partageable(s) copié(s) pour l'IA dans : {destination}")
     else:
@@ -1133,7 +1147,7 @@ def cmd_etat(args):
         bien(f"{coffre}")
         etait_ferme = etat_coffre["etait_ferme"] if etat_coffre is not None else coffre_ferme(coffre)
         if etait_ferme:
-            bien("Fermé à clé quand sosie ne s'en sert pas : toute lecture y est refusée, à une IA comme à un autre programme")
+            bien("Fermé à clé quand sosie ne s'en sert pas : toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises")
         elif ouvertures_actives(sauf=os.getpid()):
             info("Ouvert par une commande sosie en cours : il se fermera à clé quand elle aura fini")
         else:
@@ -1351,6 +1365,8 @@ def construire_analyseur():
     c = sous.add_parser("executer", aliases=["exécuter"], help="lance un ou plusieurs scripts sur les vraies données, dans le coffre")
     c.add_argument("--ouvrir", action="store_true", help="ouvrir le dossier de l'exécution à la fin")
     c.add_argument("--afficher", action="store_true", help="afficher la sortie du script (vraies données !) : jamais dans un terminal lu par l'IA")
+    c.add_argument("--internet", action="store_true",
+                   help="laisser le script accéder à Internet (déconseillé : il pourrait envoyer de vraies données)")
     c.add_argument("cible", nargs=argparse.REMAINDER,
                    help="script(s) (.R, .py, .qmd, .Rmd, .ipynb, .sh) à lancer à la suite, puis les arguments du dernier ; ou -- commande")
     c.set_defaults(fonction=cmd_executer)

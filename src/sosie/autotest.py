@@ -2,6 +2,7 @@ import datetime as dt
 import os
 import sqlite3
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -147,6 +148,17 @@ def lancer():
                 lisible = False
         ouvrir_coffre(faux)
         controle(ferme and (not lisible or os.geteuid() == 0), "coffre fermé à clé : illisible pour les autres programmes")
+        if sys.platform == "darwin":
+            from .execution import bac_a_sable_mac
+
+            projet = Path(tmp) / "projet_isole"
+            execution = Path(tmp) / "execution_isolee"
+            (projet / "donnees").mkdir(parents=True)
+            (projet / "donnees" / "FICHE_SOSIE.md").write_text("essai", encoding="utf-8")
+            execution.mkdir()
+            prefixe, mode, coupe = bac_a_sable_mac(projet, execution, Path(tmp))
+            controle(prefixe is not None, f"isolement macOS des scripts lancés sur les vraies données ({mode})")
+            controle(coupe, "Internet coupé pour ces scripts")
     echecs = [m for ok, m in resultats if not ok]
     print()
     print("Tout fonctionne." if not echecs else f"{len(echecs)} problème(s) : copie ce message à l'IA.")

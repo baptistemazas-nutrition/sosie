@@ -10,6 +10,7 @@ if [ ! -x "$SOSIE" ]; then
   SOSIE="$(command -v sosie 2>/dev/null || true)"
 fi
 CONFIG_APP="${XDG_CONFIG_HOME:-$HOME/.config}/sosie/application.txt"
+ARCHIVE_SOSIE="${SOSIE_ARCHIVE:-https://github.com/baptistemazas-nutrition/sosie/archive/refs/heads/main.zip}"
 COFFRE_A_FERMER=0
 
 titre() { printf '\n\033[1m%s\033[0m\n\n' "$*"; }
@@ -264,26 +265,41 @@ action_exemple() {
   finir 0
 }
 
+git_utilisable() {
+  xcode-select -p >/dev/null 2>&1 || [ -x /opt/homebrew/bin/git ] || [ -x /usr/local/bin/git ]
+}
+
+telecharger_version() {
+  local tmp="$1"
+  curl -fsSL --retry 2 --connect-timeout 20 --max-time 600 -o "$tmp/sosie.zip" "$ARCHIVE_SOSIE" || return 1
+  ditto -x -k "$tmp/sosie.zip" "$tmp" || return 1
+  [ -f "$tmp/sosie-main/Installer Sosie.command" ] || return 1
+  printf '%s\n' "$tmp/sosie-main"
+}
+
 action_reparer() {
-  local tmp depot
+  local tmp depot source
   depot="$(lire_reglage depot)"
-  if [ -n "$depot" ] && [ -f "$depot/Installer Sosie.command" ]; then
+  if [ -n "$depot" ] && [ -d "$depot/.git" ] && [ -f "$depot/Installer Sosie.command" ] && git_utilisable; then
     titre "Mise à jour de sosie depuis $depot"
-    if [ -d "$depot/.git" ]; then
-      if GIT_TERMINAL_PROMPT=0 git -C "$depot" pull --ff-only; then
-        bien "Dépôt à jour."
-      else
-        alerte "Mise à jour automatique impossible : dans GitHub Desktop, fais « Fetch origin » puis « Pull », puis relance."
-      fi
+    if GIT_TERMINAL_PROMPT=0 git -C "$depot" pull --ff-only; then
+      bien "Dépôt à jour."
+      exec bash "$depot/Installer Sosie.command"
     fi
-    exec bash "$depot/Installer Sosie.command"
+    alerte "Le dossier $depot n'a pas pu être mis à jour (modifié à la main ?) : je télécharge la dernière version."
   fi
-  titre "Installation ou réparation de sosie"
+  titre "Téléchargement de la dernière version de sosie"
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/sosie-installation.XXXXXX")" || finir 1
+  if source="$(telecharger_version "$tmp")"; then
+    bien "Dernière version téléchargée depuis GitHub."
+    exec bash "$source/Installer Sosie.command"
+  fi
+  alerte "Téléchargement impossible (Internet coupé ou réseau de l'hôpital ?) : je répare la version déjà installée."
+  titre "Réparation de sosie"
   if [ ! -f "$RESSOURCES/sosie/installer.sh" ]; then
     erreur "Installateur introuvable dans l'application Sosie."
     finir 1
   fi
-  tmp="$(mktemp -d "${TMPDIR:-/tmp}/sosie-installation.XXXXXX")" || finir 1
   ditto "$RESSOURCES/sosie" "$tmp/sosie" || finir 1
   cd "$tmp/sosie" && sh installer.sh
   finir $?
@@ -317,5 +333,6 @@ case "$action" in
   etat) action_etat "$1" ;;
   exemple) action_exemple "$1" ;;
   reparer) action_reparer ;;
+  telecharger) d="$(mktemp -d "${TMPDIR:-/tmp}/sosie-telechargement.XXXXXX")" && telecharger_version "$d" ;;
   *) echo "Action inconnue : $action" >&2; exit 2 ;;
 esac

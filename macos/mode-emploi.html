@@ -135,7 +135,7 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
 <section>
   <h2>Le principe en 30 secondes</h2>
   <div class="trio">
-    <div class="bloc coffre"><b>Le coffre</b><span>Tes vraies données, dans <code>~/Coffre</code>, fermé à clé dès que Sosie ne s’en sert pas : toute lecture y est refusée.</span></div>
+    <div class="bloc coffre"><b>Le coffre</b><span>Tes vraies données, dans <code>~/Coffre</code>, fermé à clé dès que Sosie ne s’en sert pas : toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises.</span></div>
     <div class="bloc sosie"><b>Le sosie</b><span>Un jumeau fictif de ta base : mêmes fichiers, mêmes colonnes, mêmes formats, aucune vraie personne.</span></div>
     <div class="bloc verification"><b>La vérification</b><span>Ce que tes scripts produisent sur les vraies données est contrôlé avant que l’IA le voie.</span></div>
   </div>
@@ -150,12 +150,12 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
 <section>
   <h2>Ta première base, pas à pas</h2>
   <ol class="etapes">
-    <li><b>Ouvre Sosie</b> (Dock, Launchpad, ou <kbd>⌘</kbd>&nbsp;<kbd>Espace</kbd> puis « Sosie ») et choisis <span class="menu">Nouveau projet</span>.</li>
+    <li><b>Ouvre Sosie</b> (Dock, ou <kbd>⌘</kbd>&nbsp;<kbd>Espace</kbd> puis « Sosie ») et choisis <span class="menu">Nouveau projet</span>.</li>
     <li><b>Donne un nom</b> (par exemple <code>MA_COHORTE</code>) et garde l’emplacement proposé (<code>~/Recherche/projets</code> s’il existe, sinon <code>Documents/Projets sosie</code>).</li>
     <li><b>Choisis ta base</b> (un ou plusieurs fichiers, ou un dossier), puis <span class="menu">Déplacer</span> : elle part dans le coffre et ne reste nulle part ailleurs.</li>
     <li><b>Sosie fabrique le sosie</b> dans une fenêtre de Terminal, puis ouvre le projet dans VS Code.</li>
     <li><b>Dans ton assistant d’IA</b> (Claude Code, Copilot…), demande par exemple : « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d’analyse. » L’IA écrit et teste ses scripts sur le sosie.</li>
-    <li><b>Quand un script est prêt</b> : Sosie, puis <span class="menu">Lancer un script sur les vraies données</span>. Le script tourne sur les vraies données, puis les résultats sont vérifiés.</li>
+    <li><b>Quand un script est prêt</b> : Sosie, puis <span class="menu">Lancer un script sur les vraies données</span>. Le script tourne sur les vraies données, dans le coffre et sans accès à Internet, puis les résultats sont vérifiés.</li>
     <li><b>L’IA lit le dossier <code>resultats_verifies/</code></b>, et seulement lui. Demande-lui : « Lis resultats_verifies/ et interprète. »</li>
   </ol>
 </section>
@@ -186,14 +186,14 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
 
 <section>
   <h2>Plus vite, dans le terminal de VS Code</h2>
-  <p>Tout ce que fait l’application existe aussi en commande, dans le dossier du projet :</p>
+  <p>Les actions du quotidien existent aussi en commandes, dans le dossier du projet :</p>
 <pre tabindex="0">sosie creer                        refaire le sosie après un changement des vraies données
 sosie executer scripts/analyse.R   lancer un script sur les vraies données
 sosie verifier                     vérifier la dernière exécution
 sosie etat                         état du projet et de la protection
 sosie coffre ouvrir                ouvrir le coffre pour regarder tes données
 sosie coffre fermer                le refermer à clé (Sosie le fait seul après chaque action)</pre>
-  <p>L’IA ne peut pas lancer ces commandes, Sosie refuse : c’est toi qui touches aux vraies données.</p>
+  <p>Celles qui touchent aux vraies données (<code>creer</code>, <code>executer</code>, <code>verifier</code>, <code>coffre ouvrir</code>) refusent de tourner si c’est une IA qui les lance : c’est toi qui les tapes.</p>
 </section>
 
 <section>
@@ -212,14 +212,14 @@ sosie coffre fermer                le refermer à clé (Sosie le fait seul aprè
   <ul class="regles">
     <li><b>Le Finder refuse d’ouvrir « Coffre »</b> : c’est normal, il est fermé à clé. Passe par Sosie, « Ouvrir le coffre d’un projet », puis « Fermer le coffre ».</li>
     <li><b>Une erreur sur les vraies données</b> alors que le script marche sur le sosie : la vérification transmet le journal d’erreur à l’IA s’il ne contient rien d’identifiant. Demande-lui de lire <code>resultats_verifies/</code> et de corriger.</li>
-    <li><b>Mettre à jour</b> : Sosie, puis <span class="menu">Réparer ou mettre à jour sosie</span>, récupère la dernière version sur GitHub et réinstalle tout (si le dépôt est privé et que la récupération échoue : « Fetch origin » puis « Pull » dans GitHub Desktop, puis relance).</li>
+    <li><b>Mettre à jour</b> : Sosie, puis <span class="menu">Réparer ou mettre à jour sosie</span>, télécharge la dernière version sur GitHub (il faut Internet), réinstalle tout et refait un essai complet.</li>
     <li><b>Claude Code est bridé dans tes autres projets</b> (écriture hors du projet, certains sites ou <code>git push</code>) : c’est le bac à sable qui protège le coffre partout. Pour le limiter aux projets Sosie : <code>sosie configurer --bac-a-sable projets</code>.</li>
   </ul>
-  <p class="alerte danger">Ne range jamais le coffre dans iCloud Drive, Google Drive ou Dropbox, et garde FileVault activé.</p>
+  <p class="alerte danger">Ne range jamais le coffre dans iCloud Drive, Google Drive ou Dropbox, et garde FileVault activé. Exclus-le de Spotlight (Réglages Système › Spotlight › Confidentialité de la recherche) et, si tu utilises Time Machine, chiffre le disque de sauvegarde : elle copie aussi le coffre.</p>
   <p>Tout le détail (formats, options, limites connues) : <a href="lisezmoi.html">mode d’emploi complet</a>.</p>
 </section>
 
 </main>
-<footer>Sosie, outil local : aucune vraie donnée ne quitte ton Mac.</footer>
+<footer>Sosie, outil local : il n’envoie aucune donnée hors de ton Mac.</footer>
 </body>
 </html>

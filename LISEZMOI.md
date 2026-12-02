@@ -3,8 +3,8 @@
 ## Le principe
 
 Tes vraies données restent dans un **coffre** (`~/Coffre`) **fermé à clé** : `sosie` ne l'ouvre que le temps de
-ses propres actions, puis le referme. Tant qu'il est fermé, toute lecture est refusée, à une IA comme à n'importe quel
-autre programme (la partie « La protection » dit ce que ce verrou couvre, et ce qu'il ne couvre pas).
+ses propres actions, puis le referme. Tant qu'il est fermé, toute lecture y est refusée, à une IA comme à tout autre
+programme lancé avec ton compte (la partie « La protection » dit ce que ce verrou couvre, et ce qu'il ne couvre pas).
 `sosie` fabrique un **sosie** de chaque base : mêmes fichiers, mêmes colonnes, mêmes formats, mêmes clés
 de jointure, mais des valeurs inventées. L'IA écrit et teste les scripts sur le sosie. C'est ensuite toi qui
 lances le même script sur les vraies données, en une commande.
@@ -48,8 +48,11 @@ autres) et `GEMINI.md` (Gemini). À une IA de discussion, donne `AGENTS.md` avec
 
 La protection vaut pour toutes les IA :
 - le **coffre est fermé à clé** (ses droits d'accès sont retirés) dès que `sosie` ne s'en sert pas ;
-- `sosie` **refuse de tourner quand c'est une IA qui le lance** (Claude Code, Codex, Copilot, Cursor, Gemini,
-  OpenCode, Amp, Aider…) : c'est toi qui touches aux vraies données ;
+- les commandes de `sosie` qui touchent aux vraies données (ouvrir le coffre, fabriquer le sosie, lancer un script,
+  vérifier les résultats…) **refusent de tourner quand c'est une IA qui les lance** (Claude Code, Codex, Copilot,
+  Cursor, Gemini, OpenCode, Amp, Aider…) : c'est toi qui touches aux vraies données ;
+- sur Mac, les scripts lancés sur les vraies données tournent dans un **bac à sable** de macOS, **sans accès à
+  Internet** : ils ne peuvent rien envoyer hors de ton Mac ;
 - avec Claude Code s'ajoutent des **règles d'interdiction** et un **bac à sable** (voir « La protection »).
 
 ## Installation (une seule fois)
@@ -58,10 +61,16 @@ Il te faut macOS 12 ou plus récent et Internet (ta box plutôt que le réseau d
 
 1. Récupère le dossier `sosie` : dans GitHub Desktop, *File → Clone Repository… → URL*
    `https://github.com/baptistemazas-nutrition/sosie` (ou télécharge l'archive ZIP depuis le site et décompresse-la).
-2. Double-clique sur **`Installer Sosie.command`** (archive ZIP : clic droit → Ouvrir → Ouvrir). Une fenêtre de
-   Terminal installe l'outil, le coffre, la protection et l'application **Sosie**, puis fait un essai complet.
+2. Double-clique sur **`Installer Sosie.command`**. Une fenêtre de Terminal installe l'outil, le coffre, la
+   protection et l'application **Sosie**, puis fait un essai complet. Avec l'archive ZIP, macOS bloque d'abord ce
+   fichier venu d'Internet : ouvre *Réglages Système › Confidentialité et sécurité*, clique sur **Ouvrir quand même**,
+   puis confirme (jusqu'à macOS 14 : clic droit sur le fichier, puis *Ouvrir*).
 3. Si macOS demande l'accès à un dossier, clique sur **Autoriser**.
-4. Quand « Installation terminée » s'affiche, ferme la fenêtre et ouvre l'application **Sosie** (Dock, Launchpad).
+4. Quand « Installation terminée » s'affiche, ferme la fenêtre et ouvre l'application **Sosie** (Dock, ou
+   <kbd>⌘</kbd> <kbd>Espace</kbd> puis « Sosie »).
+5. Une fois pour toutes, exclus le coffre de Spotlight : *Réglages Système › Spotlight › Confidentialité de la
+   recherche*, bouton `+`, dossier `Coffre` de ton dossier personnel (avant macOS 26 : *Siri et Spotlight ›
+   Confidentialité de Spotlight*). Sinon, le contenu des vraies données peut entrer dans l'index de recherche du Mac.
 
 Outil seul, sans l'application : dans le Terminal, place-toi dans le dossier puis tape `sh installer.sh`.
 
@@ -69,8 +78,9 @@ L'installation télécharge `uv` (gestionnaire Python) puis Python 3.12 et les b
 `~/Coffre` et le ferme à clé, règle Claude Code (voir « La protection » plus bas ; une sauvegarde de tes
 réglages est faite) et lance `sosie autotest`, qui vérifie sur des données d'essai que tout fonctionne.
 
-Mise à jour : Sosie → « Réparer ou mettre à jour sosie », puis « Refaire le sosie d'un projet » pour chaque projet
-(le sosie est refait avec la nouvelle version et les consignes pour l'IA sont mises à jour).
+Mise à jour : Sosie → « Réparer ou mettre à jour sosie » (la dernière version est téléchargée depuis GitHub, puis
+tout est réinstallé et essayé), puis « Refaire le sosie d'un projet » pour chaque projet (le sosie est refait avec la
+nouvelle version et les consignes pour l'IA sont mises à jour).
 Désinstallation : `sosie desinstaller` (retire les réglages ajoutés à Claude Code et rouvre le coffre, sans le
 supprimer), puis `uv tool uninstall sosie`.
 
@@ -144,8 +154,13 @@ Les vrais résultats (ici, ceux des données d'exemple) arrivent dans `resultats
      Les fichiers intermédiaires calculés sur le sosie ne sont jamais recopiés dans l'exécution réelle.
    - Un fichier de référence sans donnée personnelle (nomenclature publique…) : range-le dans `references/`,
      il sera copié.
-   - Le script tourne avec tes droits, hors de tout bac à sable : parcours-le avant de le lancer (fichiers
-     lus et écrits, aucun envoi sur Internet, aucun chemin absolu).
+   - Sur Mac, le script tourne dans un bac à sable de macOS : il ne peut ni écrire dans le dossier du projet, ni
+     relire le sosie, ni se connecter à Internet, ni même résoudre un nom de domaine. Les connexions locales, vers
+     ton propre Mac, restent permises (R en parallèle, Jupyter) ; les prises Unix sont refusées (rare : un
+     `multiprocessing.Manager` en Python). Installe donc les paquets R ou Python avant, et range dans
+     `references/` les fichiers qu'il téléchargerait. Si un accès à Internet est indispensable et sans risque :
+     `sosie executer --internet scripts/x.R`, après avoir relu le script. Pour le reste, il garde tes droits :
+     parcours-le avant de le lancer (fichiers lus et écrits, aucun chemin absolu).
 
 6. **Contrôler avant de montrer à l'IA** :
    ```
@@ -173,8 +188,11 @@ rien d'identifiant ; sinon, décris l'erreur à l'IA avec tes mots.
 ## La protection : vérifie-la une fois
 
 Pour toutes les IA, le **coffre est fermé à clé** : ses droits d'accès sont retirés dès que `sosie` ne s'en sert
-pas, et un programme qui essaie de le lire obtient « Permission denied ». `sosie` ne l'ouvre que le temps de ses
-actions, et refuse de tourner quand c'est une IA qui le lance.
+pas, et un programme lancé avec ton compte qui essaie de le lire obtient « Permission denied ». `sosie` ne l'ouvre
+que le temps de ses actions, et ses commandes qui touchent aux vraies données refusent de tourner quand c'est une IA
+qui les lance (`sosie etat`, `sosie coffre` et `sosie coffre fermer` restent permises à une IA : elles n'ouvrent pas le coffre).
+Sur Mac, les scripts lancés par `sosie executer` tournent dans un bac à sable de macOS, sans accès à Internet ;
+`sosie autotest` et l'installation vérifient que ce bac à sable fonctionne sur ton Mac.
 
 Avec Claude Code, deux verrous s'ajoutent :
 - des **règles d'interdiction** : lire ou modifier le coffre, modifier les réglages de Claude Code, lancer `sosie` ;
@@ -276,11 +294,15 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 - Il n'y a pas de seuil unique : 11 est l'usage le plus courant en santé (effectifs de 1 à 10 masqués). Attention
   au « secret secondaire » : une case masquée qui se recalcule à partir d'un total et des autres cases.
 - Garde le coffre hors des dossiers synchronisés (iCloud Drive, Google Drive, Dropbox) et active FileVault.
-- Exclus le coffre de Spotlight : Réglages Système › Siri et Spotlight › Confidentialité de Spotlight › `+` ›
-  dossier `Coffre` (sinon son contenu est indexé et apparaît dans les recherches).
+- Exclus le coffre de Spotlight : *Réglages Système › Spotlight › Confidentialité de la recherche* › `+` › dossier
+  `Coffre` (avant macOS 26 : *Siri et Spotlight › Confidentialité de Spotlight*). Le marqueur que `sosie` pose dans
+  le coffre (`.metadata_never_index`) n'est plus respecté par les versions récentes de macOS.
+- Time Machine sauvegarde aussi le coffre (les sauvegardes tournent avec les droits du système) : chiffre le disque
+  de sauvegarde.
 - N'ouvre pas les vrais fichiers dans la fenêtre VS Code où travaille l'IA.
 - Ne lance pas `sosie` depuis la conversation avec l'IA (par exemple avec `!` dans Claude Code) : la sortie
-  apparaîtrait dans la conversation. (`sosie` refuse de toute façon de tourner quand c'est une IA qui le lance.)
+  apparaîtrait dans la conversation. (Ses commandes qui touchent aux vraies données refusent de toute façon de
+  tourner quand c'est une IA qui les lance.)
 - Si un script écrit dans le dossier du projet pendant `sosie executer` (chemin absolu), ces fichiers sont
   déplacés dans le coffre (`quarantaine/`) et signalés.
 - Les exécutions s'accumulent dans `~/Coffre/PROJET/executions/` : fais le ménage de temps en temps.
@@ -333,9 +355,10 @@ Les données individuelles ne sortent jamais de la bulle ; seuls des résultats 
 en sortent, après validation. La méthode :
 
 1. Mettre au point le script sur ton Mac, avec l'IA, sur des données synthétiques :
-   - la base synthétique **ParaBios** du Health Data Hub (juillet 2026, Licence Ouverte 2.0, archive d'environ
-     1,5 Go, 8 fichiers Parquet de 2023 : tables DCIR `ER_*` et référentiels `IR_BEN_R`, `IR_IMB_R` ; pas de PMSI,
-     pas de cohérence médicale) — volumineuse : travaille sur un échantillon ;
+   - la base synthétique **ParaBios** de la Plateforme des données de santé (juillet 2026, Licence Ouverte 2.0,
+     archive d'environ 1,5 Go, 8 fichiers Parquet au schéma SNDS 2023 : 6 tables DCIR `ER_*` et les référentiels
+     `IR_BEN_R`, `IR_IMB_R` ; pas de PMSI, pas de cohérence médicale) — volumineuse : travaille sur un échantillon :
+     https://www.data.gouv.fr/datasets/base-parabios-extraction-synthetique-vraisemblable-du-snds
    - le jeu de 50 patients fictifs du Health Data Hub, en CSV, avec PMSI :
      https://www.data.gouv.fr/datasets/donnees-synthetiques-de-la-base-principales-du-systeme-national-des-donnees-de-sante
    - ou un sosie fabriqué à partir du dictionnaire des variables de ton extraction (annexe B).

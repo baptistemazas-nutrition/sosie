@@ -30,9 +30,13 @@ jobs:
         run: bash tests/lancer_tests.sh
 
   macos:
-    name: Installation complète sur Mac (manuel)
-    if: github.event_name == 'workflow_dispatch' && inputs.mac
-    runs-on: macos-latest
+    name: Installation complète et application sur Mac (${{ matrix.systeme }})
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mac)
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.systeme }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -47,9 +51,15 @@ jobs:
         run: |
           j=journaux/installation.txt
           grep '^RESULTAT' "$j"
-          for attendu in "installation=0" "accents=ok" "signature=ok" "essai_creer=0" "essai_executer_py=0" "essai_fuite_noms=aucune" "essai_fuite_ids=aucune" "essai_liste_bloquee=oui" "essai_nettoye=oui" "coffre_ferme=oui" "coffre_lisible=non" "refus_autres_ia=oui" "consignes_ia=oui" "coffre_ferme_apres_essai=oui" "fin=ok"; do
+          for attendu in "installation=0" "accents=ok" "signature=ok" "essai_creer=0" "essai_executer_py=0" "essai_internet_coupe=oui" "essai_fuite_noms=aucune" "essai_fuite_ids=aucune" "essai_liste_bloquee=oui" "essai_nettoye=oui" "coffre_ferme=oui" "coffre_lisible=non" "refus_autres_ia=oui" "consignes_ia=oui" "coffre_ferme_apres_essai=oui" "fin=ok"; do
             grep -q "^RESULTAT $attendu" "$j" || { echo "Manquant : $attendu"; exit 1; }
           done
           grep -q "^RESULTAT application=ok" "$j"
           test -f "$HOME/Applications/Sosie.app/Contents/Resources/sosie-app.sh"
           test -f "$HOME/Applications/Sosie.app/Contents/Resources/sosie/installer.sh"
+      - name: Bac à sable et coupure d'Internet
+        run: ~/.local/share/uv/tools/sosie/bin/python tests/verifier_bac_a_sable.py
+      - name: Toutes les actions de l'application, sur des données fictives
+        run: bash tests/verifier_application.sh
+      - name: Non-régression et cohérence de la documentation
+        run: bash tests/lancer_tests.sh
