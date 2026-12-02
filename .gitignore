@@ -12,6 +12,7 @@ journaux/
 *.txt
 !contraintes.txt
 !construction.txt
+!docs/polices/LICENCE-*.txt
 *.xlsx
 *.xls
 *.ods
