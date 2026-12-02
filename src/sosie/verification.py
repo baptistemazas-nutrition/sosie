@@ -1467,6 +1467,8 @@ def verifier(dossier_execution, racine_projet, seuil, forcer=(), donnees_secours
         f"- Script(s) : {', '.join('`' + c + '`' for c in commande if c)}",
         f"- Vérifiée le {dt.datetime.now().strftime('%d/%m/%Y à %H:%M')} — seuil des petits effectifs : {seuil} individus",
         f"- Code de retour : {manifeste.get('code_retour')}" + (" (le script s'est arrêté sur une erreur)" if manifeste.get("code_retour") not in (0, None) else ""),
+        f"- Isolement : {'bac à sable de macOS' if manifeste.get('bac_a_sable') else 'aucun bac à sable'} ; "
+        f"Internet pendant l'exécution : {manifeste.get('internet', 'non renseigné')}",
         "",
         "| Fichier | Statut | Raisons |",
         "|---|---|---|",

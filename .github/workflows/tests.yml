@@ -30,9 +30,13 @@ jobs:
         run: bash tests/lancer_tests.sh
 
   macos:
-    name: Installation complète et application sur Mac
+    name: Installation complète et application sur Mac (${{ matrix.systeme }})
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.mac)
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.systeme }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6

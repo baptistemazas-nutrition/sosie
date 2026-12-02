@@ -2,8 +2,8 @@
 
 Chaque promesse du [site](https://baptistemazas-nutrition.github.io/sosie/), du README et des modes d'emploi est
 reprise ici, avec le code qui la tient et le contrôle automatique qui la vérifie. Les contrôles tournent dans
-GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et sur un Mac pour chaque pull request
-(installation complète, application, bac à sable). Dernière relecture complète : 2 décembre 2026, version 1.3.2.
+GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et sur deux Mac pour chaque pull request
+(Apple silicon avec la dernière version de macOS, Intel avec macOS 15) : installation complète, application, bac à sable. Dernière relecture complète : 2 décembre 2026, version 1.3.2.
 
 Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_essai.py`, `sosie autotest`).
 
@@ -65,7 +65,7 @@ Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_e
 | Les modes d'emploi HTML sont à jour par rapport à `LISEZMOI.md` | `tests/verifier_documentation.py` (régénération et comparaison) |
 | Le site ne charge rien depuis un autre site ; ses liens internes, images et caractères existent | `tests/verifier_documentation.py` |
 | Aucune formulation dépassée (Launchpad, ancien chemin de Spotlight, ouverture par clic droit seul…) | `tests/verifier_documentation.py` |
-| macOS 12 ou plus récent : les bibliothèques figées dans `contraintes.txt` existent pour macOS 12 (pyarrow 26.0.1 en demande 12 au minimum ; numpy, pandas, pyreadstat et pyreadr, moins) | vérifié sur PyPI le 2 décembre 2026 ; les contrôles automatiques tournent sur la dernière version de macOS proposée par GitHub |
+| macOS 12 ou plus récent : les bibliothèques figées dans `contraintes.txt` existent pour macOS 12 (pyarrow 26.0.1 en demande 12 au minimum ; numpy, pandas, pyreadstat et pyreadr, moins) | vérifié sur PyPI le 2 décembre 2026 ; les contrôles automatiques tournent sur macOS 15 (Intel) et sur la dernière version de macOS (Apple silicon) |
 
 ## Sources citées par le site et les modes d'emploi
 
@@ -87,4 +87,4 @@ Vérifiées le 2 décembre 2026.
 - La coupure d'Internet et le bac à sable n'existent que sur Mac. Si macOS refuse le bac à sable, le script tourne quand même, avec un avertissement ; `--internet` rouvre l'accès à Internet.
 - Sur Linux, l'outil sert aux tests : pas de bac à sable, pas de coupure d'Internet.
 - Un fichier du coffre que Sosie ne sait pas lire (JSON non tabulaire, fichier vide…) n'est ni reproduit dans le sosie ni comparé aux résultats ; la fiche du sosie le signale.
-- Les contrôles automatiques tournent sur la dernière version de macOS de GitHub, pas sur chaque version depuis macOS 12.
+- Les contrôles automatiques tournent sur les Mac de GitHub (dernière version de macOS sur Apple silicon, macOS 15 sur Intel), pas sur chaque version depuis macOS 12.
