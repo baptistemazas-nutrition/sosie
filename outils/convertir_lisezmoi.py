@@ -4,32 +4,56 @@ from pathlib import Path
 
 import markdown
 
+PROTEGES = {"script", "style", "code", "pre", "kbd"}
+
+
+def soigner(texte):
+    texte = texte.replace("'", "’")
+    texte = re.sub(r" ([;!?])", " \\1", texte)
+    return texte.replace(" :", " :").replace("« ", "« ").replace(" »", " »")
+
+
+def typographie(html):
+    pile = []
+    sortie = []
+    for morceau in re.split(r"(<[^>]+>)", html):
+        balise = re.match(r"<(/?)([a-zA-Z0-9]+)", morceau)
+        if balise:
+            if balise.group(2).lower() in PROTEGES:
+                if balise.group(1):
+                    if pile:
+                        pile.pop()
+                elif not morceau.endswith("/>"):
+                    pile.append(balise.group(2).lower())
+            sortie.append(morceau)
+        else:
+            sortie.append(morceau if pile else soigner(morceau))
+    return "".join(sortie)
+
+
 source = Path(sys.argv[1]).read_text(encoding="utf-8")
-corps = markdown.markdown(source, extensions=["tables", "fenced_code", "sane_lists", "toc"])
-retour = sys.argv[4] if len(sys.argv) > 4 else "mode-emploi.html"
+corps = typographie(markdown.markdown(source, extensions=["tables", "fenced_code", "sane_lists", "toc"]))
+corps = corps.replace("<pre>", '<pre tabindex="0">')
 modele = Path(sys.argv[2]).read_text(encoding="utf-8")
+retour = sys.argv[4] if len(sys.argv) > 4 else "mode-emploi.html"
+libelle = sys.argv[5] if len(sys.argv) > 5 else "Revenir au mode d’emploi rapide"
 style = re.search(r"<style>(.*?)</style>", modele, re.S).group(1)
+entete = re.search(r'<header class="bandeau">.*?</header>', modele, re.S).group(0)
+entete = re.sub(r'(<p class="sous-titre">).*?(</p>)', r"\1Mode d’emploi complet\2", entete, flags=re.S)
 page = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sosie — mode d'emploi complet</title>
-<style>{style}
-main section h1 {{ font-size: 30px; margin: 0 0 14px; color: var(--bleu); }}
-main section h2 {{ margin-top: 30px; }}
-main section ul, main section ol {{ padding-left: 22px; }}
-main section li {{ margin-bottom: 6px; }}
-main section table td:first-child {{ white-space: normal; font-size: 15px; width: auto; }}
-main section blockquote {{ margin: 12px 0; padding: 10px 16px; border-left: 4px solid var(--sarcelle); background: var(--sarcelle-clair); border-radius: 10px; }}
-.retour {{ display: inline-block; margin-bottom: 18px; }}
-</style>
+<title>Sosie — mode d’emploi complet</title>
+<style>{style}</style>
 </head>
 <body>
-<header><div class="contenu"><div><h1>Sosie</h1><p>Mode d'emploi complet</p></div></div></header>
-<main><section><a class="retour" href="{retour}">← Mode d'emploi rapide</a>
+{entete}
+<main class="long"><a class="retour" href="{retour}">{libelle}</a>
 {corps}
-</section></main>
+</main>
+<footer>Sosie, outil local&nbsp;: aucune vraie donnée ne quitte ton Mac.</footer>
 </body>
 </html>
 """

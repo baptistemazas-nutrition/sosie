@@ -3,485 +3,752 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sosie — travailler avec l'IA sans lui montrer les vraies données</title>
-<meta name="description" content="Sosie range les vraies données de santé dans un coffre fermé à clé, fabrique un jumeau fictif pour que l'IA écrive les scripts, puis vérifie les résultats avant de les lui montrer.">
-<link rel="icon" type="image/png" href="icone.png">
+<title>Sosie — travailler avec l’IA sans lui montrer les vraies données</title>
+<meta name="description" content="Sosie range les vraies données de santé dans un coffre fermé à clé, fabrique un jumeau fictif pour que l’IA écrive les scripts, puis vérifie les résultats avant de les lui montrer.">
+<meta name="theme-color" content="#f7f4fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120c1f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="icone.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="icone-toucher.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://baptistemazas-nutrition.github.io/sosie/">
+<meta property="og:title" content="Sosie — travailler avec l’IA sans lui montrer les vraies données">
+<meta property="og:description" content="Un coffre fermé à clé pour les vraies données, un jumeau fictif pour l’IA, une vérification de chaque résultat. Outil local pour Mac.">
+<meta property="og:image" content="https://baptistemazas-nutrition.github.io/sosie/apercu.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies. Sosie, outil local pour Mac.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="polices/eb-garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: "EB Garamond"; src: url("polices/eb-garamond.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("polices/atkinson-hyperlegible-next.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("polices/atkinson-hyperlegible-next-italique.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("polices/atkinson-hyperlegible-mono.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
 :root {
-  --fond: #f5f7f9;
-  --carte: #ffffff;
-  --encre: #17222d;
-  --doux: #5a6b7b;
-  --trait: #e1e7ed;
-  --nuit: #1d3557;
-  --sarcelle: #2a9d8f;
-  --sarcelle-fonce: #217e73;
-  --sarcelle-clair: #e2f3f0;
-  --ambre: #f4a261;
-  --ambre-clair: #fdf0e3;
-  --corail: #e76f51;
-  --corail-clair: #fbe8e3;
-  --violet-clair: #ece9fb;
-  --violet: #6c5ce7;
-  --code: #edf1f5;
-  --ombre: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .06);
+  color-scheme: light dark;
+  --papier: #f7f4fc;
+  --feuille: #ffffff;
+  --encre: #1e1433;
+  --doux: #5c5374;
+  --trait: #e4dcf2;
+  --brume: #eee8fa;
+  --amethyste: #6b3fd4;
+  --amethyste-fonce: #5631b4;
+  --sur-amethyste: #ffffff;
+  --double: #c9b8f6;
+  --lilas-pale: #f1ebfe;
+  --lilas-trait: #d9ccfa;
+  --coffre: #2b1650;
+  --coffre-texte: #efe8fd;
+  --coffre-doux: #b9a9df;
+  --coffre-trait: #432873;
+  --menthe: #12775a;
+  --menthe-fond: #e0f3ea;
+  --ambre: #985300;
+  --ambre-fond: #fcefd8;
+  --framboise: #b01d57;
+  --framboise-fond: #fce4ed;
+  --bleuet: #3550c4;
+  --bleuet-fond: #e5eafc;
+  --ombre-feuille: 0 1px 0 rgba(43, 22, 80, .06), 0 18px 40px -24px rgba(43, 22, 80, .32);
+  --texte: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --titre: "EB Garamond", "Iowan Old Style", Garamond, Georgia, serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --fond: #0f141a;
-    --carte: #18212b;
-    --encre: #e7edf3;
-    --doux: #9babba;
-    --trait: #283442;
-    --nuit: #9fc2ec;
-    --sarcelle: #4cc3b3;
-    --sarcelle-fonce: #6fd4c6;
-    --sarcelle-clair: #15312d;
-    --ambre-clair: #36281b;
-    --corail-clair: #3a201a;
-    --violet-clair: #25223f;
-    --violet: #a99ff5;
-    --code: #222d39;
-    --ombre: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    --papier: #120c1f;
+    --feuille: #1b1330;
+    --encre: #efe9fb;
+    --doux: #aea4c8;
+    --trait: #30264a;
+    --brume: #241a3b;
+    --amethyste: #ab8ffb;
+    --amethyste-fonce: #c3aefc;
+    --sur-amethyste: #170f29;
+    --double: #5232b8;
+    --lilas-pale: #1f1538;
+    --lilas-trait: #3a2a66;
+    --coffre: #0b0716;
+    --coffre-texte: #efe8fd;
+    --coffre-doux: #a698cc;
+    --coffre-trait: #2c2047;
+    --menthe: #5fd3a8;
+    --menthe-fond: #10362a;
+    --ambre: #f1b45c;
+    --ambre-fond: #3a2810;
+    --framboise: #ff86b0;
+    --framboise-fond: #42142a;
+    --bleuet: #9db0ff;
+    --bleuet-fond: #1d2650;
+    --ombre-feuille: 0 1px 0 rgba(0, 0, 0, .4), 0 18px 40px -24px rgba(0, 0, 0, .7);
   }
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--fond);
+  background: var(--papier);
   color: var(--encre);
-  font: 16.5px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font: 17px/1.6 var(--texte);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-a { color: var(--sarcelle-fonce); }
-code, kbd, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-code { background: var(--code); border-radius: 6px; padding: 1px 6px; font-size: .9em; }
+a { color: var(--amethyste); text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { color: var(--amethyste-fonce); }
+:focus-visible { outline: 2.5px solid var(--amethyste); outline-offset: 3px; border-radius: 6px; }
+code, kbd { font-family: var(--mono); font-size: .9em; }
+p code, li code, dd code, summary code { background: var(--brume); border-radius: 5px; padding: .06em .28em; }
+.contenant { width: min(1180px, 100%); margin-inline: auto; padding-inline: 28px; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-nav.haut {
-  position: sticky; top: 0; z-index: 20;
-  backdrop-filter: saturate(180%) blur(14px);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  background: color-mix(in srgb, var(--fond) 78%, transparent);
-  border-bottom: 1px solid var(--trait);
-}
-nav.haut .rangee { max-width: 1120px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 22px; }
-nav.haut .marque { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--encre); text-decoration: none; letter-spacing: -.01em; }
-nav.haut .marque img { width: 30px; height: 30px; }
-nav.haut .liens { display: flex; gap: 18px; margin-left: auto; font-size: 15px; }
-nav.haut .liens a { color: var(--doux); text-decoration: none; }
-nav.haut .liens a:hover { color: var(--encre); }
-
-header.heros {
-  position: relative; overflow: hidden;
-  background: radial-gradient(1200px 500px at 85% -10%, rgba(42,157,143,.55), transparent 60%), linear-gradient(135deg, #14263f 0%, #1d3557 45%, #23766d 100%);
-  color: #fff;
-}
-header.heros::after {
-  content: ""; position: absolute; inset: 0;
-  background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: linear-gradient(180deg, rgba(0,0,0,.7), transparent 85%);
+.double { position: relative; isolation: isolate; }
+.double::before {
+  content: attr(data-double);
+  content: attr(data-double) / "";
+  position: absolute; inset: 0; z-index: -1;
+  color: var(--double);
+  transform: translateX(.075em);
   pointer-events: none;
 }
-header.heros .contenu { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 84px 24px 96px; display: grid; grid-template-columns: 1.25fr .75fr; gap: 40px; align-items: center; }
-.etiquette-version { display: inline-flex; gap: 8px; align-items: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; margin-bottom: 22px; }
-header.heros h1 { font-size: clamp(38px, 6vw, 62px); line-height: 1.04; letter-spacing: -.035em; margin: 0 0 18px; }
-header.heros h1 em { font-style: normal; color: #8ee3d6; }
-header.heros p.chapo { font-size: 20px; opacity: .92; max-width: 600px; margin: 0 0 18px; }
-header.heros p.compatibles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 30px; opacity: .92; }
-header.heros p.compatibles span { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 3px 11px; font-weight: 600; }
-.boutons { display: flex; gap: 12px; flex-wrap: wrap; }
+
+nav.barre {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--papier) 84%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s;
+}
+nav.barre.decolle { border-bottom-color: var(--trait); }
+nav.barre .contenant { display: flex; align-items: center; gap: 28px; height: 68px; }
+.marque { font: 800 30px/1 var(--titre); color: var(--encre); text-decoration: none; letter-spacing: -.01em; display: inline-block; }
+.marque:hover { color: var(--encre); }
+nav.barre ul { display: flex; gap: 24px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 15.5px; }
+nav.barre ul a { color: var(--doux); text-decoration: none; }
+nav.barre ul a:hover { color: var(--encre); }
+
+header.heros { padding: 72px 0 64px; }
+.statut { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 30px; font-size: 15px; font-weight: 600; color: var(--doux); }
+.statut svg { width: 18px; height: 18px; color: var(--amethyste); }
+header.heros h1 {
+  font: 800 clamp(3rem, 1.9rem + 5.6vw, 6.6rem)/.95 var(--titre);
+  letter-spacing: -.022em;
+  margin: 0 0 52px;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+header.heros h1::before { animation: dedoubler 1.1s cubic-bezier(.16, .84, .3, 1) .35s both; }
+@keyframes dedoubler { from { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } }
+.heros-bas { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
+.chapo { font-size: clamp(1.2rem, 1.05rem + .5vw, 1.42rem); line-height: 1.5; margin: 0; max-width: 34em; color: var(--encre); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.compatibles { flex-basis: 100%; margin: 10px 0 0; font-size: 15px; color: var(--doux); }
+
 .bouton {
-  display: inline-flex; align-items: center; gap: 8px;
-  border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15.5px;
-  text-decoration: none; border: 1px solid transparent; cursor: pointer; font-family: inherit;
-  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 50px; padding: 0 24px; border-radius: 999px;
+  font: 700 16px/1 var(--texte); text-decoration: none; cursor: pointer;
+  border: 0; transition: background-color .15s, color .15s, box-shadow .15s;
 }
-.bouton:hover { transform: translateY(-1px); }
-.bouton.plein { background: #fff; color: #1d3557; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-.bouton.clair { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.3); }
-.bouton.action { background: var(--sarcelle); color: #fff; }
-.bouton.action:hover { background: var(--sarcelle-fonce); }
-.bouton.discret { background: var(--code); color: var(--encre); }
-.icone-heros { justify-self: center; width: min(300px, 70vw); filter: drop-shadow(0 30px 50px rgba(0,0,0,.35)); animation: flotte 7s ease-in-out infinite; }
-@keyframes flotte { 50% { transform: translateY(-10px) rotate(-1deg); } }
+.bouton svg { width: 18px; height: 18px; flex: none; }
+.bouton.principal { background: var(--amethyste); color: var(--sur-amethyste); }
+.bouton.principal:hover { background: var(--amethyste-fonce); color: var(--sur-amethyste); }
+.bouton.second { background: transparent; color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--lilas-trait); }
+.bouton.second:hover { box-shadow: inset 0 0 0 1.5px var(--amethyste); color: var(--encre); }
 
-main { max-width: 1120px; margin: 0 auto; padding: 0 24px 40px; }
-section { padding: 84px 0 8px; }
-.surtitre { color: var(--sarcelle-fonce); font-weight: 700; font-size: 13.5px; text-transform: uppercase; letter-spacing: .09em; margin: 0 0 10px; }
-h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.025em; line-height: 1.12; margin: 0 0 14px; }
-.intro { color: var(--doux); font-size: 18px; max-width: 760px; margin: 0 0 34px; }
-.carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 20px; box-shadow: var(--ombre); }
+section.partie { padding: 120px 0 0; }
+.tete { margin-bottom: 44px; }
+h2 {
+  font: 800 clamp(2.15rem, 1.35rem + 2.6vw, 3.45rem)/1.02 var(--titre);
+  letter-spacing: -.015em;
+  margin: 0 0 18px;
+  text-wrap: balance;
+  max-width: 20ch;
+}
+h3 { font: 800 1.7rem/1.1 var(--titre); letter-spacing: -.01em; margin: 0 0 12px; }
+.intro { font-size: 1.2rem; line-height: 1.55; color: var(--doux); margin: 0; max-width: 40em; }
 
-.cycle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.cycle { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; position: relative; }
+.cycle::before { content: ""; position: absolute; left: 32px; right: calc(25% - 32px); top: 31px; height: 2px; background: var(--lilas-trait); }
+.cycle li { position: relative; }
 .etape {
-  text-align: left; padding: 20px; cursor: pointer; font-family: inherit; color: inherit;
-  transition: border-color .2s, transform .2s, box-shadow .2s;
+  all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  width: 100%; height: 100%; padding: 0 24px 26px 0; cursor: pointer; color: var(--encre);
 }
-.etape:hover { transform: translateY(-2px); }
-.etape[aria-pressed="true"] { border-color: var(--sarcelle); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sarcelle) 25%, transparent), var(--ombre); }
-.etape .numero { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--sarcelle-clair); color: var(--sarcelle-fonce); font-weight: 800; align-items: center; justify-content: center; font-size: 14px; }
-.etape .emoji { font-size: 30px; display: block; margin: 12px 0 6px; }
-.etape b { display: block; font-size: 17px; margin-bottom: 4px; }
-.etape span { color: var(--doux); font-size: 14.5px; }
-.detail-etape { margin-top: 16px; padding: 24px 28px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-.detail-etape h3 { margin: 0 0 8px; font-size: 21px; }
-.detail-etape p { margin: 0 0 10px; color: var(--doux); }
-.qui { display: grid; gap: 10px; }
-.qui div { display: flex; gap: 12px; align-items: flex-start; background: var(--code); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
-.qui div b { min-width: 64px; }
+.etape:focus-visible { outline: 2.5px solid var(--amethyste); outline-offset: 6px; border-radius: 12px; }
+.etape .num {
+  display: flex; align-items: center; justify-content: center;
+  width: 64px; height: 64px; border-radius: 50%; margin-bottom: 22px;
+  background: var(--papier); color: var(--amethyste);
+  box-shadow: inset 0 0 0 2px var(--lilas-trait);
+  font: 800 34px/1 var(--titre); font-variant-numeric: proportional-nums;
+  transition: background-color .2s, color .2s, box-shadow .2s;
+}
+.etape:hover .num { box-shadow: inset 0 0 0 2px var(--amethyste); }
+.etape[aria-pressed="true"] .num { background: var(--amethyste); color: var(--sur-amethyste); box-shadow: none; }
+.etape .nom { display: block; font: 800 1.55rem/1.1 var(--titre); margin-bottom: 6px; }
+.etape .resume { display: block; color: var(--doux); font-size: 16px; line-height: 1.5; max-width: 22em; }
+.detail {
+  margin-top: 18px; padding: 34px 38px; border-radius: 24px;
+  background: var(--feuille); box-shadow: var(--ombre-feuille), inset 0 0 0 1px var(--trait);
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 44px;
+}
+.detail[hidden] { display: none; }
+.detail p { margin: 0; color: var(--doux); font-size: 17px; }
+.detail p code { color: var(--encre); }
+.roles { margin: 0; display: grid; gap: 0; }
+.roles div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 1px solid var(--trait); }
+.roles div:first-child { border-top: 0; padding-top: 2px; }
+.roles dt { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.roles dt::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+.roles dt.toi { color: var(--encre); }
+.roles dt.sosie { color: var(--amethyste); }
+.roles dt.ia { color: var(--doux); }
+.roles dd { margin: 0; color: var(--doux); font-size: 16px; }
 
-.demo { padding: 26px; }
-.demo-barre { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
-.demo-barre .espace { flex: 1; }
-.bascule { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; color: var(--doux); cursor: pointer; user-select: none; }
-.bascule input { appearance: none; width: 42px; height: 24px; border-radius: 999px; background: var(--trait); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
-.bascule input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
-.bascule input:checked { background: var(--sarcelle); }
+.commandes-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 22px; }
+.commandes-demo .espace { flex: 1; }
+.bascule { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15.5px; cursor: pointer; user-select: none; }
+.bascule input {
+  appearance: none; -webkit-appearance: none; margin: 0; cursor: pointer;
+  width: 46px; height: 28px; border-radius: 999px; background: var(--brume);
+  box-shadow: inset 0 0 0 1.5px var(--lilas-trait); position: relative; transition: background-color .2s;
+}
+.bascule input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--feuille); box-shadow: 0 1px 3px rgba(30, 20, 51, .3); transition: transform .2s; }
+.bascule input:checked { background: var(--amethyste); box-shadow: none; }
 .bascule input:checked::after { transform: translateX(18px); }
-.tables { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.fleche-demo { text-align: center; color: var(--doux); font-size: 14px; font-weight: 600; }
-.fleche-demo span { display: inline-block; background: var(--code); border-radius: 999px; padding: 4px 14px; }
-.table-boite { position: relative; border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; min-width: 0; }
-.table-boite .titre-table { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-weight: 700; font-size: 14.5px; border-bottom: 1px solid var(--trait); }
-.table-boite.vraie .titre-table { background: var(--ambre-clair); }
-.table-boite.jumelle .titre-table { background: var(--sarcelle-clair); }
+.bascule input:focus-visible { outline: 2.5px solid var(--amethyste); outline-offset: 3px; }
+
+.panneau-donnees { border-radius: 20px; overflow: hidden; position: relative; }
+.panneau-donnees .titre-panneau { display: flex; align-items: baseline; gap: 12px; padding: 16px 20px 14px; }
+.panneau-donnees .titre-panneau b { font: 800 1.35rem/1 var(--titre); display: inline-flex; align-items: center; gap: 10px; }
+.panneau-donnees .titre-panneau b svg { width: 18px; height: 18px; align-self: center; }
+.panneau-donnees .titre-panneau span { font-size: 14.5px; }
+.panneau-donnees .titre-panneau code { font-size: 13.5px; margin-left: auto; }
+.vraies { background: var(--coffre); color: var(--coffre-texte); }
+.vraies .titre-panneau span, .vraies .titre-panneau code { color: var(--coffre-doux); }
+.jumelles { background: var(--lilas-pale); box-shadow: inset 0 0 0 1px var(--lilas-trait); }
+.jumelles .titre-panneau b svg { color: var(--amethyste); }
+.jumelles .titre-panneau span, .jumelles .titre-panneau code { color: var(--doux); }
 .defile { overflow-x: auto; }
-table.donnees { border-collapse: collapse; width: 100%; font-size: 13px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-table.donnees th { text-align: left; color: var(--doux); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--trait); white-space: nowrap; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; }
-table.donnees td { padding: 7px 10px; border-bottom: 1px solid var(--trait); white-space: nowrap; transition: background .35s, color .35s; }
-table.donnees tr:last-child td { border-bottom: none; }
-td.t-id { background: var(--violet-clair); }
-td.t-nom { background: var(--corail-clair); }
-td.t-date { background: var(--ambre-clair); }
-td.t-valeur { background: var(--sarcelle-clair); }
-td.t-rare { background: #ffe1e1; color: #a1260f; font-weight: 600; }
-@media (prefers-color-scheme: dark) { td.t-rare { background: #4a1f1c; color: #ffb3a5; } }
-td.vide { color: transparent; }
+table.donnees { border-collapse: collapse; width: 100%; min-width: 1000px; table-layout: fixed; font: 14px/1.35 var(--mono); font-variant-numeric: tabular-nums; }
+table.donnees th { text-align: left; font: 700 13.5px/1.3 var(--texte); padding: 10px 14px 9px; white-space: nowrap; vertical-align: bottom; }
+table.donnees th small { display: block; font-weight: 400; font-size: 12.5px; margin-top: 2px; white-space: normal; }
+table.donnees td { padding: 9px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color .4s, color .4s; }
+.vraies table.donnees th { color: var(--coffre-doux); border-bottom: 1px solid var(--coffre-trait); }
+.vraies table.donnees td { border-top: 1px solid color-mix(in srgb, var(--coffre-trait) 60%, transparent); }
+.vraies table.donnees tr:first-child td { border-top: 0; }
+.jumelles table.donnees th { color: var(--encre); border-bottom: 1px solid var(--lilas-trait); }
+.jumelles table.donnees th small { color: var(--doux); }
+.jumelles table.donnees td { border-top: 1px solid var(--lilas-trait); }
+.jumelles table.donnees tr:first-child td { border-top: 0; }
+td.attente { color: transparent; }
+td.attente::after { content: "·"; color: var(--lilas-trait); }
+td.neuve { animation: naissance 1.8s ease-out both; }
+@keyframes naissance { from { background-color: color-mix(in srgb, var(--amethyste) 24%, transparent); } to { background-color: transparent; } }
+td.rare { background: var(--framboise-fond); color: var(--framboise); font-weight: 700; }
 .voile {
-  position: absolute; inset: 41px 0 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  background: color-mix(in srgb, var(--carte) 55%, transparent);
-  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
-  font-weight: 700; color: var(--encre); opacity: 0; pointer-events: none; transition: opacity .35s;
+  position: absolute; inset: 52px 0 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  background: color-mix(in srgb, var(--coffre) 62%, transparent);
+  backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+  color: var(--coffre-texte); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s;
 }
-.voile span { font-size: 34px; }
-.voile small { font-weight: 500; color: var(--doux); }
-.ia-voit .table-boite.vraie .voile { opacity: 1; }
-.legende { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; font-size: 13.5px; color: var(--doux); }
-.legende i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
-.note { font-size: 13.5px; color: var(--doux); margin: 14px 0 0; }
+.voile svg { width: 30px; height: 30px; margin-bottom: 4px; }
+.voile b { font: 800 1.5rem/1.1 var(--titre); }
+.voile span { color: var(--coffre-doux); font-size: 15px; }
+.ia-voit .voile { opacity: 1; visibility: visible; }
+.liaison { display: flex; align-items: center; gap: 12px; padding: 14px 0 14px 20px; color: var(--doux); font-size: 15px; }
+.liaison svg { width: 20px; height: 20px; color: var(--amethyste); }
+.liaison code { background: var(--brume); border-radius: 999px; padding: 4px 12px; color: var(--encre); font-size: 14px; white-space: nowrap; }
+.note { font-size: 15px; color: var(--doux); margin: 20px 0 0; max-width: 62em; }
+.note code { background: var(--brume); border-radius: 6px; padding: .05em .35em; }
 
-.verifs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.fichier {
-  padding: 18px; cursor: pointer; text-align: left; font-family: inherit; color: inherit; position: relative; min-height: 210px;
-  display: flex; flex-direction: column; gap: 10px; transition: transform .2s, border-color .2s;
+.feuilles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+.document {
+  position: relative; background: var(--feuille); border-radius: 6px;
+  box-shadow: var(--ombre-feuille), inset 0 0 0 1px var(--trait);
+  padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px;
 }
-.fichier:hover { transform: translateY(-2px); }
-.fichier .nom-fichier { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px; font-weight: 600; }
-.fichier pre { margin: 0; background: var(--code); border-radius: 10px; padding: 10px; font-size: 11.5px; line-height: 1.45; overflow: hidden; white-space: pre; }
-.fichier .verdict { display: none; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
-.fichier.ouvert .verdict { display: block; animation: apparait .3s ease; }
-.fichier.ouvert pre { display: none; }
-.fichier .indice { margin-top: auto; font-size: 13px; color: var(--doux); }
-.fichier.ouvert .indice { display: none; }
-.verdict b { display: block; font-size: 16px; margin-bottom: 4px; }
-.v-ok { background: var(--sarcelle-clair); }
-.v-revoir { background: var(--ambre-clair); }
-.v-bloque { background: var(--corail-clair); }
-.v-voir { background: var(--violet-clair); }
-@keyframes apparait { from { opacity: 0; transform: translateY(6px); } }
+.document .nom-fichier { font: 700 14px/1.3 var(--mono); display: flex; align-items: center; gap: 8px; word-break: break-all; }
+.document .nom-fichier svg { width: 16px; height: 16px; color: var(--doux); flex: none; }
+.document .contenu { position: relative; }
+.document pre { margin: 0; min-height: 98px; font: 12.5px/1.55 var(--mono); color: var(--doux); background: var(--brume); border-radius: 8px; padding: 10px 12px; overflow: hidden; white-space: pre; transition: opacity .3s; }
+.document .verifier {
+  all: unset; box-sizing: border-box; margin-top: auto; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+  font-weight: 700; font-size: 15px; color: var(--amethyste); padding: 6px 0;
+}
+.document .verifier:hover { color: var(--amethyste-fonce); }
+.document .verifier:focus-visible { outline: 2.5px solid var(--amethyste); outline-offset: 4px; border-radius: 6px; }
+.document .verifier svg { width: 17px; height: 17px; }
+.tampon {
+  position: absolute; left: 50%; top: 50%; z-index: 2;
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 7px 14px 7px 11px; border-radius: 10px;
+  font: 800 17px/1 var(--texte);
+  border: 2.5px solid currentColor; outline: 1px solid currentColor; outline-offset: 2.5px;
+  background: color-mix(in srgb, var(--feuille) 88%, transparent);
+  transform: translate(-50%, -50%) rotate(-7deg); opacity: 0; visibility: hidden; pointer-events: none;
+}
+.tampon svg { width: 18px; height: 18px; }
+.verdict { display: none; margin: 0; font-size: 15px; line-height: 1.5; color: var(--doux); }
+.verdict b { color: var(--encre); }
+.document.verifie .tampon { visibility: visible; animation: tamponner .28s cubic-bezier(.3, 1.4, .5, 1) both; }
+.document.verifie pre { opacity: .45; }
+.document.verifie .verdict { display: block; }
+@keyframes tamponner { from { opacity: 0; transform: translate(-50%, -50%) rotate(-7deg) scale(1.35); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-7deg) scale(1); } }
+.t-ok { color: var(--menthe); }
+.t-revoir { color: var(--ambre); }
+.t-bloque { color: var(--framboise); }
+.t-voir { color: var(--bleuet); }
 
-.onglets { display: inline-flex; flex-wrap: wrap; background: var(--code); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 18px; }
-.onglets button { border: 0; background: transparent; color: var(--doux); font: inherit; font-weight: 600; font-size: 14.5px; padding: 8px 14px; border-radius: 9px; cursor: pointer; }
-.onglets button[aria-selected="true"] { background: var(--carte); color: var(--encre); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.onglets { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; background: var(--brume); margin-bottom: 30px; }
+.onglets button { all: unset; cursor: pointer; padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--doux); }
+.onglets button:hover { color: var(--encre); }
+.onglets button[aria-selected="true"] { background: var(--feuille); color: var(--encre); box-shadow: 0 1px 2px rgba(30, 20, 51, .12), inset 0 0 0 1px var(--trait); }
+.onglets button:focus-visible { outline: 2.5px solid var(--amethyste); outline-offset: 2px; }
 .panneau[hidden] { display: none; }
-.pas { list-style: none; counter-reset: p; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.pas > li { counter-increment: p; position: relative; padding: 18px 20px 18px 66px; }
-.pas > li::before { content: counter(p); position: absolute; left: 18px; top: 18px; width: 32px; height: 32px; border-radius: 50%; background: var(--sarcelle); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-.pas > li b { display: block; margin-bottom: 4px; }
-.pas > li p { margin: 0; color: var(--doux); }
-.commande { display: flex; align-items: center; gap: 10px; background: #0f1720; color: #d6e2ee; border-radius: 12px; padding: 10px 10px 10px 16px; margin-top: 10px; font-size: 14px; }
-.commande code { background: none; padding: 0; color: inherit; flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
-.copier { border: 0; background: rgba(255,255,255,.1); color: #fff; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
-.copier:hover { background: rgba(255,255,255,.2); }
-
-.quotidien { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.quotidien .carte { padding: 18px 20px; }
-.quotidien .carte b { display: flex; gap: 10px; align-items: center; font-size: 16.5px; }
-.quotidien .carte p { margin: 6px 0 0; color: var(--doux); font-size: 14.5px; }
-
-.regles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.regles .carte { padding: 20px; }
-.regles .carte span { font-size: 26px; }
-.regles .carte b { display: block; margin: 8px 0 4px; font-size: 16.5px; }
-.regles .carte p { margin: 0; color: var(--doux); font-size: 14.5px; }
-
-details { background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; padding: 0 20px; margin-bottom: 10px; }
-details summary { cursor: pointer; padding: 16px 0; font-weight: 650; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
-details summary::-webkit-details-marker { display: none; }
-details summary::after { content: "+"; color: var(--sarcelle); font-size: 22px; line-height: 1; transition: transform .2s; }
-details[open] summary::after { transform: rotate(45deg); }
-details p { margin: 0 0 16px; color: var(--doux); }
-
-footer { border-top: 1px solid var(--trait); margin-top: 80px; padding: 30px 24px 50px; text-align: center; color: var(--doux); font-size: 14px; }
-footer a { color: var(--doux); }
-
-@media (max-width: 920px) {
-  header.heros .contenu { grid-template-columns: 1fr; padding: 56px 24px 64px; }
-  .icone-heros { width: 180px; order: -1; justify-self: start; }
-  .cycle, .verifs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .detail-etape, .quotidien { grid-template-columns: minmax(0, 1fr); }
-  .regles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  nav.haut .liens { display: none; }
+.pas { list-style: none; counter-reset: pas; margin: 0; padding: 0; display: grid; gap: 34px; max-width: 860px; }
+.pas > li { counter-increment: pas; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 22px; }
+.pas > li::before {
+  content: counter(pas); grid-row: span 3;
+  width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 2px var(--lilas-trait); color: var(--amethyste); font: 800 28px/1 var(--titre); font-variant-numeric: proportional-nums;
 }
-@media (max-width: 560px) {
-  .cycle, .verifs, .regles { grid-template-columns: minmax(0, 1fr); }
-  .pas > li { padding: 16px 16px 16px 60px; }
-  body { font-size: 16px; }
+.pas b { font: 800 1.45rem/1.15 var(--titre); padding-top: 12px; }
+.pas p { margin: 0; color: var(--doux); }
+.chemin { color: var(--encre); font-weight: 700; }
+
+.commande {
+  display: flex; align-items: center; gap: 12px; margin-top: 12px;
+  background: var(--coffre); color: var(--coffre-texte); border-radius: 14px; padding: 8px 8px 8px 18px;
+}
+.commande code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 14.5px; padding: 8px 0; background: none; scrollbar-width: thin; }
+.copier {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none;
+  padding: 8px 13px; border-radius: 10px; font-weight: 700; font-size: 13.5px;
+  color: var(--coffre-texte); background: color-mix(in srgb, var(--coffre-texte) 12%, transparent);
+}
+.copier:hover { background: color-mix(in srgb, var(--coffre-texte) 22%, transparent); }
+.copier:focus-visible { outline: 2.5px solid var(--double); outline-offset: 2px; }
+
+.lignes { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--trait); }
+.lignes > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--trait); }
+.lignes b { display: block; font: 800 1.4rem/1.15 var(--titre); margin-bottom: 4px; }
+.lignes p { margin: 0; color: var(--doux); font-size: 16px; }
+.lignes .commande { margin-top: 0; background: var(--feuille); color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait); }
+.lignes .copier { color: var(--amethyste); background: var(--lilas-pale); }
+.lignes .copier:hover { background: var(--brume); }
+
+.regles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
+.regles li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 18px; padding: 22px 0; border-top: 1px solid var(--trait); }
+.regles li:nth-child(-n + 2) { border-top: 0; padding-top: 4px; }
+.motif { width: 22px; height: 18px; margin-top: 7px; position: relative; }
+.motif::before, .motif::after { content: ""; position: absolute; top: 0; width: 13px; height: 16px; border-radius: 3px; }
+.motif::before { left: 6px; background: var(--double); }
+.motif::after { left: 0; background: var(--amethyste); }
+.regles b { display: block; font: 800 1.4rem/1.15 var(--titre); margin-bottom: 4px; }
+.regles p { margin: 0; color: var(--doux); font-size: 16px; }
+
+.sources { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--trait); max-width: 980px; }
+.sources li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 32px; padding: 22px 0; border-bottom: 1px solid var(--trait); }
+.sources a { font: 800 1.35rem/1.25 var(--titre); color: var(--encre); text-decoration: underline; text-decoration-color: var(--lilas-trait); text-decoration-thickness: 2px; text-underline-offset: .22em; align-self: start; }
+.sources a:hover { color: var(--amethyste); text-decoration-color: currentColor; }
+.sources p { margin: 0; color: var(--doux); font-size: 16px; }
+.ajout { margin: 28px 0 0; font-size: 1.2rem; line-height: 1.55; max-width: 40em; }
+
+.questions { max-width: 880px; border-top: 1px solid var(--trait); }
+details { border-bottom: 1px solid var(--trait); }
+summary {
+  cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 24px;
+  padding: 22px 0; font: 800 1.45rem/1.2 var(--titre);
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: ""; flex: none; width: 14px; height: 14px; margin-right: 6px;
+  border-right: 2.5px solid var(--amethyste); border-bottom: 2.5px solid var(--amethyste);
+  transform: rotate(45deg) translate(-3px, -3px); transition: transform .2s;
+}
+details[open] summary::after { transform: rotate(-135deg) translate(-3px, -3px); }
+summary:hover { color: var(--amethyste); }
+details p { margin: 0 0 22px; color: var(--doux); max-width: 46em; }
+details p + p { margin-top: -8px; }
+
+footer.pied { margin-top: 140px; background: var(--coffre); color: var(--coffre-texte); padding: 72px 0 56px; }
+footer.pied .contenant { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px 64px; align-items: end; }
+footer.pied .marque { color: var(--coffre-texte); font-size: 64px; }
+footer.pied .marque.double::before { color: #6b45dc; }
+footer.pied p { margin: 14px 0 0; color: var(--coffre-doux); max-width: 40em; }
+footer.pied ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: flex-end; }
+footer.pied a { color: var(--coffre-texte); }
+footer.pied a:hover { color: #ffffff; }
+footer.pied .mentions { grid-column: 1 / -1; border-top: 1px solid var(--coffre-trait); padding-top: 24px; font-size: 14.5px; color: var(--coffre-doux); display: grid; gap: 6px; }
+footer.pied .mentions p { margin: 0; }
+footer.pied .mentions a { color: var(--coffre-doux); }
+
+@media (max-width: 980px) {
+  nav.barre ul li:not(.garder) { display: none; }
+  nav.barre .contenant { justify-content: space-between; }
+  .heros-bas { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .cycle { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .cycle::before { display: none; }
+  .detail { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 28px; }
+  .feuilles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lignes > li { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .regles { grid-template-columns: minmax(0, 1fr); }
+  .regles li:nth-child(2) { border-top: 1px solid var(--trait); padding-top: 22px; }
+  .sources li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  footer.pied .contenant { grid-template-columns: minmax(0, 1fr); }
+  footer.pied ul { justify-content: flex-start; }
+}
+@media (max-width: 620px) {
+  body { font-size: 16.5px; }
+  .contenant { padding-inline: 20px; }
+  header.heros { padding: 44px 0 72px; }
+  header.heros h1 { margin-bottom: 36px; font-size: 2.8rem; }
+  .onglets { display: flex; width: 100%; }
+  .onglets button { flex: 1 1 auto; text-align: center; white-space: nowrap; padding: 10px 10px; font-size: 14px; }
+  section.partie { padding-top: 84px; }
+  .cycle { grid-template-columns: minmax(0, 1fr); }
+  .etape { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 18px; padding: 0 0 6px; }
+  .etape .num { grid-row: span 2; width: 52px; height: 52px; font-size: 28px; margin: 0; }
+  .feuilles { grid-template-columns: minmax(0, 1fr); }
+  .document { min-height: 0; }
+  .panneau-donnees .titre-panneau { flex-wrap: wrap; }
+  .panneau-donnees .titre-panneau code { margin-left: 0; flex-basis: 100%; }
+  .pas > li { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 16px; }
+  .pas > li::before { width: 44px; height: 44px; font-size: 24px; }
+  footer.pied .marque { font-size: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
 <body>
 
-<nav class="haut">
-  <div class="rangee">
-    <a class="marque" href="#"><img src="icone.png" alt="">Sosie</a>
-    <div class="liens">
-      <a href="#principe">Principe</a>
-      <a href="#demo">Démonstration</a>
-      <a href="#verification">Vérification</a>
-      <a href="#installer">Installer</a>
-      <a href="#faq">Questions</a>
-      <a href="https://github.com/baptistemazas-nutrition/sosie">GitHub</a>
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.2"/></g></symbol>
+  <symbol id="i-double" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="7.5" y="4.5" width="12" height="15" rx="2"/><rect x="3.5" y="4.5" width="12" height="15" rx="2" fill="var(--lilas-pale)"/><path d="M6.5 9h6M6.5 12.5h6M6.5 16h4" stroke-linecap="round"/></g></symbol>
+  <symbol id="i-fleche-bas" viewBox="0 0 24 24"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fichier" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h8l4.5 4.5v12.5H6z"/><path d="M14 3.5V8h4.5"/></g></symbol>
+  <symbol id="i-tampon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5v5.5l3.5 3H6l3.5-3z"/><path d="M5 15h14v3H5zM7 21h10"/></g></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16.2 9.5"/></g></symbol>
+  <symbol id="i-revoir" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.4v.1"/></g></symbol>
+  <symbol id="i-bloque" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></g></symbol>
+  <symbol id="i-voir" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+  <symbol id="i-mac" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></g></symbol>
+</svg>
+
+<a class="visuellement-cache" href="#principe">Aller au contenu</a>
+
+<nav class="barre" aria-label="Navigation principale">
+  <div class="contenant">
+    <a class="marque double" data-double="Sosie" href="#">Sosie</a>
+    <ul>
+      <li><a href="#principe">Principe</a></li>
+      <li><a href="#demo">Démonstration</a></li>
+      <li><a href="#verification">Vérification</a></li>
+      <li class="garder"><a href="#installer">Installer</a></li>
+      <li><a href="#faq">Questions</a></li>
+      <li class="garder"><a href="https://github.com/baptistemazas-nutrition/sosie">GitHub</a></li>
+    </ul>
   </div>
 </nav>
 
 <header class="heros">
-  <div class="contenu">
-    <div>
-      <div class="etiquette-version">🔒 Outil local pour Mac · version 1.3.0</div>
-      <h1>Travaille avec l'IA sur tes bases, <em>sans jamais lui montrer les vraies.</em></h1>
-      <p class="chapo">Sosie range les vraies données dans un coffre fermé à clé, fabrique un jumeau fictif de ta base pour que l'IA écrive les scripts, puis vérifie tout ce qui ressort avant de le lui montrer.</p>
-      <p class="compatibles">Avec l'IA de ton choix <span>Claude</span><span>ChatGPT</span><span>Copilot</span><span>Mistral</span><span>Gemini</span></p>
-      <div class="boutons">
-        <a class="bouton plein" href="#installer">Installer sur mon Mac</a>
-        <a class="bouton clair" href="#demo">Voir la démonstration</a>
+  <div class="contenant">
+    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac, version 1.3.1</p>
+    <h1 class="double" data-double="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.">Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.</h1>
+    <div class="heros-bas">
+      <p class="chapo">Sosie range tes vraies données dans un coffre fermé à clé, fabrique un jumeau fictif de ta base pour que l’IA écrive les scripts dessus, puis vérifie tout ce qui ressort avant de le lui montrer.</p>
+      <div class="actions">
+        <a class="bouton principal" href="#installer">Installer sur mon Mac</a>
+        <a class="bouton second" href="#demo">Voir la démonstration</a>
+        <p class="compatibles">Avec l’IA de ton choix : Claude, ChatGPT, Copilot, Mistral, Gemini…</p>
       </div>
     </div>
-    <img class="icone-heros" src="icone.png" alt="Icône de Sosie : un tableau et son jumeau, avec un cadenas">
   </div>
 </header>
 
 <main>
 
-<section id="principe">
-  <p class="surtitre">Le principe</p>
-  <h2>Un cycle en quatre temps</h2>
-  <p class="intro">Clique sur chaque étape pour voir qui fait quoi. Les vraies données ne quittent jamais ton Mac et l'IA ne les voit jamais.</p>
-  <div class="cycle" role="group" aria-label="Étapes du cycle">
-    <button class="etape carte" data-etape="0" aria-pressed="true"><span class="numero">1</span><span class="emoji">🔒</span><b>Le coffre</b><span>Les vraies données y sont rangées sous clé : aucune IA ne peut les lire.</span></button>
-    <button class="etape carte" data-etape="1" aria-pressed="false"><span class="numero">2</span><span class="emoji">🧬</span><b>Le sosie</b><span>Un jumeau fictif : même structure, aucune vraie personne.</span></button>
-    <button class="etape carte" data-etape="2" aria-pressed="false"><span class="numero">3</span><span class="emoji">▶️</span><b>L'exécution</b><span>Le script écrit par l'IA tourne sur les vraies données.</span></button>
-    <button class="etape carte" data-etape="3" aria-pressed="false"><span class="numero">4</span><span class="emoji">✅</span><b>La vérification</b><span>Seuls les résultats sans risque reviennent à l'IA.</span></button>
+<section class="partie" id="principe">
+  <div class="contenant">
+    <div class="tete">
+      <h2>Un cycle en quatre temps</h2>
+      <p class="intro">Choisis une étape pour voir qui fait quoi. Les vraies données ne quittent jamais ton Mac, et l’IA ne les voit jamais.</p>
+    </div>
+    <ol class="cycle">
+      <li><button class="etape" type="button" aria-pressed="true" aria-controls="detail-0" data-etape="0"><span class="num">1</span><span class="nom">Le coffre</span><span class="resume">Tes vraies données, fermées à clé.</span></button></li>
+      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-1" data-etape="1"><span class="num">2</span><span class="nom">Le sosie</span><span class="resume">Un jumeau fictif, sans aucune vraie personne.</span></button></li>
+      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-2" data-etape="2"><span class="num">3</span><span class="nom">L’exécution</span><span class="resume">Le script de l’IA tourne sur les vraies données.</span></button></li>
+      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-3" data-etape="3"><span class="num">4</span><span class="nom">La vérification</span><span class="resume">Seuls les résultats sans risque reviennent à l’IA.</span></button></li>
+    </ol>
+    <div class="detail" id="detail-0" aria-live="polite">
+      <div><h3>Le coffre</h3><p>Tes vraies données sont rangées dans <code>~/Coffre/NOM_DU_PROJET</code>, fermé à clé dès que Sosie ne s’en sert pas : toute tentative de lecture, par une IA ou par un autre programme, est refusée. Spotlight ne l’indexe pas, et un fichier témoin permet de vérifier la protection.</p></div>
+      <dl class="roles">
+        <div><dt class="toi">Toi</dt><dd>Tu choisis ta base dans Sosie : elle est déplacée dans le coffre.</dd></div>
+        <div><dt class="sosie">Sosie</dt><dd>L’ouvre le temps de ses actions, puis le referme à clé.</dd></div>
+        <div><dt class="ia">L’IA</dt><dd>Se voit refuser l’accès.</dd></div>
+      </dl>
+    </div>
+    <div class="detail" id="detail-1" hidden>
+      <div><h3>Le sosie</h3><p>Sosie fabrique un jumeau de ta base dans le dossier du projet : mêmes fichiers, colonnes, types, formats et jointures, mais aucune vraie personne. Une fiche décrit chaque variable pour l’IA.</p></div>
+      <dl class="roles">
+        <div><dt class="sosie">Sosie</dt><dd>Lit les vraies données, fabrique le sosie et sa fiche.</dd></div>
+        <div><dt class="ia">L’IA</dt><dd>Lit le sosie, écrit ses scripts et les teste dessus.</dd></div>
+        <div><dt class="toi">Toi</dt><dd>Discutes l’analyse avec l’IA de ton choix.</dd></div>
+      </dl>
+    </div>
+    <div class="detail" id="detail-2" hidden>
+      <div><h3>L’exécution</h3><p>Quand le script tourne sur le sosie, tu le lances sur les vraies données. Il s’exécute dans le coffre : ses résultats y restent tant qu’ils n’ont pas été vérifiés.</p></div>
+      <dl class="roles">
+        <div><dt class="toi">Toi</dt><dd>Choisis dans Sosie « Lancer un script sur les vraies données ».</dd></div>
+        <div><dt class="sosie">Sosie</dt><dd>Exécute le script sur les vraies données, dans le coffre.</dd></div>
+        <div><dt class="ia">L’IA</dt><dd>Attend : elle ne voit encore rien.</dd></div>
+      </dl>
+    </div>
+    <div class="detail" id="detail-3" hidden>
+      <div><h3>La vérification</h3><p>Chaque fichier produit est contrôlé : identifiants, noms, dates de naissance, petits effectifs, lignes individuelles. Seul ce qui est sans risque est copié dans <code>resultats_verifies/</code>.</p></div>
+      <dl class="roles">
+        <div><dt class="sosie">Sosie</dt><dd>Classe chaque fichier : partageable, à revoir, bloqué ou à regarder.</dd></div>
+        <div><dt class="toi">Toi</dt><dd>Relis les fichiers à revoir ou à regarder, si besoin.</dd></div>
+        <div><dt class="ia">L’IA</dt><dd>Lit <code>resultats_verifies/</code> et interprète.</dd></div>
+      </dl>
+    </div>
   </div>
-  <div class="detail-etape carte" id="detail-etape" aria-live="polite"></div>
 </section>
 
-<section id="demo">
-  <p class="surtitre">Démonstration</p>
-  <h2>Fabrique un sosie</h2>
-  <p class="intro">Voici une petite base entièrement inventée. Appuie sur le bouton : chaque colonne est traitée selon sa nature. Puis active « Ce que voit l'IA ».</p>
-  <div class="demo carte" id="zone-demo">
-    <div class="demo-barre">
-      <button class="bouton action" id="fabriquer">🧬 Fabriquer le sosie</button>
-      <button class="bouton discret" id="refaire" hidden>↻ Refaire (nouveau tirage)</button>
-      <span class="espace"></span>
-      <label class="bascule"><input type="checkbox" id="vue-ia"> Ce que voit l'IA</label>
+<section class="partie" id="demo">
+  <div class="contenant">
+    <div class="tete">
+      <h2>Fabrique un sosie</h2>
+      <p class="intro">Voici une petite base entièrement inventée. Fabrique son sosie : chaque colonne est traitée selon sa nature. Active ensuite « Ce que voit l’IA ».</p>
     </div>
-    <div class="tables">
-      <div class="table-boite vraie">
-        <div class="titre-table">🔒 Vraies données · dans le coffre</div>
-        <div class="defile"><table class="donnees" id="table-vraie"></table></div>
-        <div class="voile"><span>🔒</span>Invisible pour l'IA<small>le coffre est fermé à clé</small></div>
+    <div id="zone-demo">
+      <div class="commandes-demo">
+        <button class="bouton principal" type="button" id="fabriquer">Fabriquer le sosie</button>
+        <button class="bouton second" type="button" id="refaire" hidden>Nouveau tirage</button>
+        <span class="espace"></span>
+        <label class="bascule"><input type="checkbox" id="vue-ia">Ce que voit l’IA</label>
       </div>
-      <div class="fleche-demo"><span>↓ sosie creer</span></div>
-      <div class="table-boite jumelle">
-        <div class="titre-table">🧬 Sosie · dans le projet</div>
+      <div class="panneau-donnees vraies">
+        <div class="titre-panneau"><b><svg aria-hidden="true"><use href="#i-cadenas"/></svg>Vraies données</b><span>dans le coffre</span><code>~/Coffre/OBESITE/donnees/patients.csv</code></div>
+        <div class="defile"><table class="donnees" id="table-vraie"></table></div>
+        <div class="voile" aria-hidden="true"><svg><use href="#i-cadenas"/></svg><b>Invisible pour l’IA</b><span>le coffre est fermé à clé</span></div>
+      </div>
+      <div class="liaison"><svg aria-hidden="true"><use href="#i-fleche-bas"/></svg><code>sosie creer</code><span>fabrique le jumeau, colonne par colonne</span></div>
+      <div class="panneau-donnees jumelles">
+        <div class="titre-panneau"><b><svg aria-hidden="true"><use href="#i-double"/></svg>Sosie</b><span>dans le projet, lisible par l’IA</span><code>donnees/patients.csv</code></div>
         <div class="defile"><table class="donnees" id="table-sosie"></table></div>
       </div>
+      <p class="note">Illustration simplifiée : les lignes du sosie sont aussi mélangées, et aucune ne correspond à une vraie personne. Dans ta vraie base, une modalité portée par moins de 11 patients devient <code>MODALITE_RARE</code> ; les jointures entre fichiers, l’ordre des visites, les formats (CSV, Excel, SAS, SPSS, Stata, Parquet, R…) et les pièges (virgules décimales, « &lt;4,0 », codes 999) sont reproduits. Rien n’est envoyé : cette page tourne entièrement dans ton navigateur.</p>
     </div>
-    <div class="legende">
-      <span><i style="background:var(--violet-clair)"></i>identifiant remplacé, même format</span>
-      <span><i style="background:var(--corail-clair)"></i>nom inventé</span>
-      <span><i style="background:var(--ambre-clair)"></i>date tirée dans la même décennie</span>
-      <span><i style="background:var(--sarcelle-clair)"></i>valeur tirée dans la distribution</span>
-      <span><i style="background:#ffe1e1"></i>modalité rare masquée</span>
-      <span><i style="background:transparent;border:1px solid var(--trait)"></i>modalité fréquente gardée</span>
-    </div>
-    <p class="note">Illustration simplifiée : les lignes du sosie sont aussi mélangées, aucune ne correspond à une vraie personne. Dans ta vraie base, une modalité portée par moins de 11 patients est remplacée par MODALITE_RARE, les jointures entre fichiers, l'ordre des visites, les formats (CSV, Excel, SAS, SPSS, Stata, Parquet, R…) et les pièges (virgules décimales, « &lt;4,0 », codes 999) sont reproduits. Rien n'est envoyé : cette page tourne entièrement dans ton navigateur.</p>
   </div>
 </section>
 
-<section id="verification">
-  <p class="surtitre">La vérification</p>
-  <h2>Que dirait Sosie de ces résultats ?</h2>
-  <p class="intro">Ton script a tourné sur les vraies données et a produit quatre fichiers. Clique sur chacun pour voir le verdict de la vérification, avant que l'IA ne voie quoi que ce soit.</p>
-  <div class="verifs">
-    <button class="fichier carte">
-      <span class="nom-fichier">imc_par_groupe.csv</span>
+<section class="partie" id="verification">
+  <div class="contenant">
+    <div class="tete">
+      <h2>Que dirait Sosie de ces résultats ?</h2>
+      <p class="intro">Ton script a tourné sur les vraies données et a produit quatre fichiers. Vérifie chacun : tu verras le verdict de Sosie, avant que l’IA ne voie quoi que ce soit.</p>
+    </div>
+    <div class="feuilles">
+      <article class="document">
+        <span class="nom-fichier"><svg aria-hidden="true"><use href="#i-fichier"/></svg>imc_par_groupe.csv</span>
+<div class="contenu">
 <pre>groupe,n,imc_moyen
 contrôle,154,38.4
 intervention,158,37.9</pre>
-      <span class="indice">Cliquer pour vérifier</span>
-      <div class="verdict v-ok"><b>✅ Partageable</b>Des effectifs ≥ 11, aucune information identifiante : le fichier est copié dans <code>resultats_verifies/</code>.</div>
-    </button>
-    <button class="fichier carte">
-      <span class="nom-fichier">effets_par_centre.csv</span>
+        <span class="tampon t-ok" aria-hidden="true"><svg><use href="#i-ok"/></svg>Partageable</span>
+        </div>
+        <p class="verdict" id="verdict-1"><b>Partageable.</b> Des effectifs d’au moins 11, rien d’identifiant : le fichier est copié dans <code>resultats_verifies/</code>.</p>
+        <button class="verifier" type="button" aria-expanded="false" aria-controls="verdict-1"><svg aria-hidden="true"><use href="#i-tampon"/></svg>Vérifier ce fichier</button>
+      </article>
+      <article class="document">
+        <span class="nom-fichier"><svg aria-hidden="true"><use href="#i-fichier"/></svg>effets_par_centre.csv</span>
+<div class="contenu">
 <pre>centre,effet,n
 A,nausées,48
 B,pancréatite,3
 C,nausées,61</pre>
-      <span class="indice">Cliquer pour vérifier</span>
-      <div class="verdict v-revoir"><b>⚠️ À revoir</b>Une case vaut 3 : un petit effectif peut désigner quelqu'un. Demande à l'IA de regrouper ou d'afficher « &lt;11 », ou force après relecture.</div>
-    </button>
-    <button class="fichier carte">
-      <span class="nom-fichier">liste_patients.csv</span>
+        <span class="tampon t-revoir" aria-hidden="true"><svg><use href="#i-revoir"/></svg>À revoir</span>
+        </div>
+        <p class="verdict" id="verdict-2"><b>À revoir.</b> Une case vaut 3 : un si petit effectif peut désigner quelqu’un. Demande à l’IA de regrouper ou d’afficher « &lt;11 », ou force après relecture.</p>
+        <button class="verifier" type="button" aria-expanded="false" aria-controls="verdict-2"><svg aria-hidden="true"><use href="#i-tampon"/></svg>Vérifier ce fichier</button>
+      </article>
+      <article class="document">
+        <span class="nom-fichier"><svg aria-hidden="true"><use href="#i-fichier"/></svg>liste_patients.csv</span>
+<div class="contenu">
 <pre>id_patient,nom,poids
 SEMA-0042,DUPUIS A.,112.4
 SEMA-0107,KONATE M.,98.1</pre>
-      <span class="indice">Cliquer pour vérifier</span>
-      <div class="verdict v-bloque"><b>⛔ Bloqué</b>De vrais identifiants et de vrais noms : le fichier reste dans le coffre. Ne le montre jamais à l'IA, corrige le script.</div>
-    </button>
-    <button class="fichier carte">
-      <span class="nom-fichier">courbe_survie.png</span>
-<pre>🖼  image PNG
-   1200 × 800</pre>
-      <span class="indice">Cliquer pour vérifier</span>
-      <div class="verdict v-voir"><b>👁 À regarder toi-même</b>Une image ne se vérifie pas automatiquement (effectifs sous la courbe ?). Regarde-la, puis transmets-la si elle est sans risque.</div>
-    </button>
+        <span class="tampon t-bloque" aria-hidden="true"><svg><use href="#i-bloque"/></svg>Bloqué</span>
+        </div>
+        <p class="verdict" id="verdict-3"><b>Bloqué.</b> De vrais identifiants et de vrais noms : le fichier reste dans le coffre. Ne le montre jamais à l’IA, corrige le script.</p>
+        <button class="verifier" type="button" aria-expanded="false" aria-controls="verdict-3"><svg aria-hidden="true"><use href="#i-tampon"/></svg>Vérifier ce fichier</button>
+      </article>
+      <article class="document">
+        <span class="nom-fichier"><svg aria-hidden="true"><use href="#i-fichier"/></svg>courbe_survie.png</span>
+<div class="contenu">
+<pre>image PNG
+1200 × 800 pixels</pre>
+        <span class="tampon t-voir" aria-hidden="true"><svg><use href="#i-voir"/></svg>À regarder</span>
+        </div>
+        <p class="verdict" id="verdict-4"><b>À regarder toi-même.</b> Une image ne se vérifie pas automatiquement (des effectifs sous la courbe ?). Regarde-la, puis transmets-la si elle est sans risque.</p>
+        <button class="verifier" type="button" aria-expanded="false" aria-controls="verdict-4"><svg aria-hidden="true"><use href="#i-tampon"/></svg>Vérifier ce fichier</button>
+      </article>
+    </div>
   </div>
 </section>
 
-<section id="installer">
-  <p class="surtitre">Installer</p>
-  <h2>Prêt en quelques minutes</h2>
-  <p class="intro">Il faut un Mac (macOS 12 ou plus récent) et une connexion Internet le temps de l'installation. Tout s'installe dans ton dossier personnel, sans mot de passe administrateur.</p>
-  <div class="onglets" role="tablist">
-    <button role="tab" aria-selected="true" data-panneau="p-desktop">GitHub Desktop</button>
-    <button role="tab" aria-selected="false" data-panneau="p-terminal">Terminal</button>
-    <button role="tab" aria-selected="false" data-panneau="p-zip">Sans GitHub</button>
-  </div>
-  <div class="panneau" id="p-desktop" role="tabpanel">
-    <ol class="pas">
-      <li class="carte"><b>Clone le dépôt</b><p>Dans GitHub Desktop : <i>File → Clone Repository… → URL</i>, puis colle :</p>
-        <div class="commande"><code>https://github.com/baptistemazas-nutrition/sosie</code><button class="copier">Copier</button></div></li>
-      <li class="carte"><b>Lance l'installation</b><p>Dans le dossier cloné (<i>Repository → Show in Finder</i>), double-clique sur <code>Installer Sosie.command</code>. Une fenêtre de Terminal installe l'outil, le coffre fermé à clé, la protection et l'application, puis fait un essai complet sur des données fictives.</p></li>
-      <li class="carte"><b>Ouvre Sosie</b><p>L'application est dans le Dock et le Launchpad. Choisis <b>Nouveau projet</b>, donne un nom, indique ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code.</p></li>
-    </ol>
-  </div>
-  <div class="panneau" id="p-terminal" role="tabpanel" hidden>
-    <ol class="pas">
-      <li class="carte"><b>Clone et lance</b><p>Dans l'application Terminal :</p>
-        <div class="commande"><code>git clone https://github.com/baptistemazas-nutrition/sosie.git ~/Documents/GitHub/sosie &amp;&amp; open ~/Documents/GitHub/sosie/"Installer Sosie.command"</code><button class="copier">Copier</button></div></li>
-      <li class="carte"><b>Outil seul, sans l'application</b><p>Pour n'installer que la commande <code>sosie</code> (Mac ou Linux) :</p>
-        <div class="commande"><code>cd ~/Documents/GitHub/sosie &amp;&amp; sh installer.sh</code><button class="copier">Copier</button></div></li>
-    </ol>
-  </div>
-  <div class="panneau" id="p-zip" role="tabpanel" hidden>
-    <ol class="pas">
-      <li class="carte"><b>Télécharge l'archive</b><p><a href="https://github.com/baptistemazas-nutrition/sosie/archive/refs/heads/main.zip">sosie-main.zip</a>, puis double-clique dessus pour la décompresser.</p></li>
-      <li class="carte"><b>Ouvre l'installateur</b><p>Fais un <b>clic droit</b> sur <code>Installer Sosie.command</code> → <b>Ouvrir</b> → <b>Ouvrir</b> : macOS demande cette confirmation pour un fichier téléchargé depuis Internet.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section id="quotidien">
-  <p class="surtitre">Au quotidien</p>
-  <h2>L'application, ou une commande</h2>
-  <p class="intro">Chaque action du menu de Sosie existe aussi en commande, à taper dans le terminal de VS Code, dans le dossier du projet. L'IA ne peut pas les lancer (Sosie refuse) : c'est toi qui touches aux vraies données.</p>
-  <div class="quotidien">
-    <div class="carte"><b>🧬 Refaire le sosie</b><p>Après un changement des vraies données ou une mise à jour de Sosie.</p><div class="commande"><code>sosie creer</code><button class="copier">Copier</button></div></div>
-    <div class="carte"><b>▶️ Lancer un script sur les vraies données</b><p>Le script écrit par l'IA, une fois qu'il tourne sur le sosie.</p><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier">Copier</button></div></div>
-    <div class="carte"><b>✅ Vérifier les résultats</b><p>Copie dans <code>resultats_verifies/</code> ce qui peut être montré à l'IA.</p><div class="commande"><code>sosie verifier</code><button class="copier">Copier</button></div></div>
-    <div class="carte"><b>🩺 État et protection</b><p>Coffre fermé ou non, sosie, dernières exécutions, protection.</p><div class="commande"><code>sosie etat</code><button class="copier">Copier</button></div></div>
-    <div class="carte"><b>🔓 Regarder tes vraies données</b><p>Déverrouille le coffre pour y déposer ou regarder des fichiers.</p><div class="commande"><code>sosie coffre ouvrir</code><button class="copier">Copier</button></div></div>
-    <div class="carte"><b>🔒 Refermer le coffre à clé</b><p>Sosie le fait seul après chaque action ; à faire si tu l'as ouvert toi-même.</p><div class="commande"><code>sosie coffre fermer</code><button class="copier">Copier</button></div></div>
+<section class="partie" id="installer">
+  <div class="contenant">
+    <div class="tete">
+      <h2>Prêt en quelques minutes</h2>
+      <p class="intro">Il faut un Mac (macOS 12 ou plus récent) et une connexion à Internet le temps de l’installation. Tout s’installe dans ton dossier personnel, sans mot de passe administrateur.</p>
+    </div>
+    <div class="onglets" role="tablist" aria-label="Façons d’installer Sosie">
+      <button role="tab" type="button" id="onglet-desktop" aria-selected="true" aria-controls="p-desktop">GitHub Desktop</button>
+      <button role="tab" type="button" id="onglet-terminal" aria-selected="false" aria-controls="p-terminal" tabindex="-1">Terminal</button>
+      <button role="tab" type="button" id="onglet-zip" aria-selected="false" aria-controls="p-zip" tabindex="-1">Sans GitHub</button>
+    </div>
+    <div class="panneau" id="p-desktop" role="tabpanel" aria-labelledby="onglet-desktop">
+      <ol class="pas">
+        <li><b>Clone le dépôt</b><p>Dans GitHub Desktop, choisis <span class="chemin">File › Clone Repository… › URL</span>, puis colle :</p><div class="commande"><code>https://github.com/baptistemazas-nutrition/sosie</code><button class="copier" type="button">Copier</button></div></li>
+        <li><b>Lance l’installation</b><p>Dans le dossier cloné (<span class="chemin">Repository › Show in Finder</span>), double-clique sur <code>Installer Sosie.command</code>. Une fenêtre de Terminal installe l’outil, le coffre fermé à clé, la protection et l’application, puis fait un essai complet sur des données fictives.</p></li>
+        <li><b>Ouvre Sosie</b><p>L’application est dans le Dock et le Launchpad. Choisis <span class="chemin">Nouveau projet</span>, donne un nom, indique ta base : elle part dans le coffre, le sosie est fabriqué et le projet s’ouvre dans VS Code.</p></li>
+      </ol>
+    </div>
+    <div class="panneau" id="p-terminal" role="tabpanel" aria-labelledby="onglet-terminal" hidden>
+      <ol class="pas">
+        <li><b>Clone et lance</b><p>Dans l’application Terminal :</p><div class="commande"><code>git clone https://github.com/baptistemazas-nutrition/sosie.git ~/Documents/GitHub/sosie &amp;&amp; open ~/Documents/GitHub/sosie/"Installer Sosie.command"</code><button class="copier" type="button">Copier</button></div></li>
+        <li><b>L’outil seul, sans l’application</b><p>Pour n’installer que la commande <code>sosie</code> (Mac ou Linux) :</p><div class="commande"><code>cd ~/Documents/GitHub/sosie &amp;&amp; sh installer.sh</code><button class="copier" type="button">Copier</button></div></li>
+      </ol>
+    </div>
+    <div class="panneau" id="p-zip" role="tabpanel" aria-labelledby="onglet-zip" hidden>
+      <ol class="pas">
+        <li><b>Télécharge l’archive</b><p>Télécharge <a href="https://github.com/baptistemazas-nutrition/sosie/archive/refs/heads/main.zip">sosie-main.zip</a>, puis double-clique dessus pour la décompresser.</p></li>
+        <li><b>Ouvre l’installateur</b><p>Fais un clic droit sur <code>Installer Sosie.command</code>, choisis <span class="chemin">Ouvrir</span>, puis confirme avec <span class="chemin">Ouvrir</span> : macOS demande cette confirmation pour un fichier téléchargé depuis Internet.</p></li>
+      </ol>
+    </div>
   </div>
 </section>
 
-<section id="regles">
-  <p class="surtitre">Les règles d'or</p>
-  <h2>Six réflexes</h2>
-  <div class="regles">
-    <div class="carte"><span>🔒</span><b>Le coffre, et seulement lui</b><p>Les vraies données ne vivent que dans <code>~/Coffre</code> : Sosie les y déplace pour toi.</p></div>
-    <div class="carte"><span>🚫</span><b>Le coffre reste fermé</b><p>Sosie le referme à clé après chaque action. Ne l'ajoute jamais à une IA, et referme-le si tu l'as ouvert.</p></div>
-    <div class="carte"><span>✂️</span><b>Pas de copier-coller</b><p>Ne colle jamais une vraie valeur ou un résultat non vérifié dans une conversation.</p></div>
-    <div class="carte"><span>📂</span><b>Le projet, pas tout le disque</b><p>Ouvre ton assistant d'IA sur le dossier du projet, jamais sur tout le disque : ses consignes (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>) le guident.</p></div>
-    <div class="carte"><span>🔢</span><b>Pas de petits effectifs</b><p>Moins de 11 patients dans une case : on regroupe ou on affiche « &lt;11 ».</p></div>
-    <div class="carte"><span>🧪</span><b>Le sosie ne soigne personne</b><p>Ses chiffres n'ont aucun sens clinique : seuls comptent ceux des vraies données vérifiées.</p></div>
+<section class="partie" id="quotidien">
+  <div class="contenant">
+    <div class="tete">
+      <h2>L’application, ou une commande</h2>
+      <p class="intro">Chaque action du menu de Sosie existe aussi en commande, à taper dans le terminal de VS Code, dans le dossier du projet. L’IA ne peut pas les lancer, Sosie refuse : c’est toi qui touches aux vraies données.</p>
+    </div>
+    <ul class="lignes">
+      <li><div><b>Refaire le sosie</b><p>Après un changement des vraies données ou une mise à jour de Sosie.</p></div><div class="commande"><code>sosie creer</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Lancer un script sur les vraies données</b><p>Le script écrit par l’IA, une fois qu’il tourne sur le sosie.</p></div><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Vérifier les résultats</b><p>Copie dans <code>resultats_verifies/</code> ce qui peut être montré à l’IA.</p></div><div class="commande"><code>sosie verifier</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>État et protection</b><p>Coffre fermé ou non, sosie, dernières exécutions, protection.</p></div><div class="commande"><code>sosie etat</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Regarder tes vraies données</b><p>Ouvre le coffre pour y déposer ou regarder des fichiers.</p></div><div class="commande"><code>sosie coffre ouvrir</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Refermer le coffre à clé</b><p>Sosie le fait seul après chaque action ; à faire si tu l’as ouvert toi-même.</p></div><div class="commande"><code>sosie coffre fermer</code><button class="copier" type="button">Copier</button></div></li>
+    </ul>
   </div>
 </section>
 
-<section id="faq">
-  <p class="surtitre">Questions</p>
-  <h2>Ce qu'on se demande souvent</h2>
-  <details><summary>Ça marche avec quelle IA ?</summary><p>Avec celle que tu préfères. Un assistant de code ouvert sur le dossier du projet (Claude Code, GitHub Copilot, Cursor, Codex…) lit la fiche du sosie, écrit le script et le teste sur le sosie. Une IA de discussion (ChatGPT, Le Chat de Mistral, Gemini, l'application Claude…) l'écrit à partir de la fiche <code>FICHE_SOSIE.md</code>, que tu lui donnes. Dans les deux cas, elle ne voit que des données inventées et des résultats vérifiés. Les consignes de travail sont écrites dans <code>CLAUDE.md</code>, <code>AGENTS.md</code> et <code>GEMINI.md</code> : chaque assistant lit d'office le sien.</p></details>
-  <details><summary>L'IA peut-elle quand même lire mes vraies données ?</summary><p>Non. Le coffre est fermé à clé dès que Sosie ne s'en sert pas : aucune IA (Claude, ChatGPT, Copilot, Cursor, Codex, Gemini…) ni aucun autre programme ne peut le lire, et Sosie refuse de tourner quand c'est une IA qui le lance. Avec Claude Code s'ajoutent des règles d'interdiction et un bac à sable. L'IA ne reçoit que le sosie (dans <code>donnees/</code>) et les résultats vérifiés (dans <code>resultats_verifies/</code>), et un fichier témoin rangé dans le coffre permet de vérifier la protection. Seule précaution : pendant qu'une action de Sosie tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert ; ne demande pas alors à une IA de fouiller ton ordinateur.</p></details>
-  <details><summary>Et si mon script plante sur les vraies données alors qu'il marchait sur le sosie ?</summary><p>C'est justement prévu : le sosie reproduit les pièges des vraies données (formats, virgules, valeurs manquantes, codes spéciaux) pour que ça arrive rarement. Si ça plante, la vérification transmet le journal d'erreur à l'IA quand il ne contient rien d'identifiant : demande-lui de lire <code>resultats_verifies/</code> et de corriger.</p></details>
-  <details><summary>Quels formats sont pris en charge ?</summary><p>CSV et TXT (séparateurs, encodages et virgules décimales conservés), Excel (feuilles, en-têtes décalés), SAS (sas7bdat, xpt), SPSS (étiquettes et manquants), Stata, Parquet, Feather, R (rds, RData avec facteurs et dates), SQLite et JSON. Les extractions du SNDS sont gérées (clés de jointure, codes, dates).</p></details>
-  <details><summary>Pourquoi Claude Code est-il plus bridé dans mes autres projets ?</summary><p>Par défaut, Sosie active le bac à sable de Claude Code dans tous les projets, pour qu'aucun ne puisse lire le coffre. Si cela te gêne (écriture hors du projet, <code>git push</code>, certains sites), limite-le aux projets Sosie avec <code>sosie configurer --bac-a-sable projets</code>.</p></details>
-  <details><summary>Comment mettre à jour Sosie ?</summary><p>Ouvre Sosie et choisis <b>Réparer ou mettre à jour sosie</b> : la dernière version est récupérée et tout est réinstallé. Refais ensuite le sosie de tes projets pour profiter des corrections.</p></details>
-  <details><summary>Ce que Sosie ne fait pas</summary><p>Il ne reproduit pas les liens entre variables (corrélations, IMC = poids/taille²) : les analyses sur le sosie n'ont pas de sens, seul le code compte. Une même clé écrite différemment selon les fichiers (<code>P-17</code> ici, <code>17</code> là) ne joint qu'environ la moitié des lignes du sosie.</p></details>
+<section class="partie" id="regles">
+  <div class="contenant">
+    <div class="tete">
+      <h2>Six réflexes</h2>
+    </div>
+    <ul class="regles">
+      <li><span class="motif" aria-hidden="true"></span><div><b>Le coffre, et seulement lui</b><p>Les vraies données ne vivent que dans <code>~/Coffre</code> : Sosie les y déplace pour toi.</p></div></li>
+      <li><span class="motif" aria-hidden="true"></span><div><b>Le coffre reste fermé</b><p>Sosie le referme à clé après chaque action. Ne l’ajoute jamais à une IA, et referme-le si tu l’as ouvert.</p></div></li>
+      <li><span class="motif" aria-hidden="true"></span><div><b>Pas de copier-coller</b><p>Ne colle jamais une vraie valeur ou un résultat non vérifié dans une conversation.</p></div></li>
+      <li><span class="motif" aria-hidden="true"></span><div><b>Le projet, pas tout le disque</b><p>Ouvre ton assistant d’IA sur le dossier du projet, jamais sur tout le disque : ses consignes (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>) le guident.</p></div></li>
+      <li><span class="motif" aria-hidden="true"></span><div><b>Pas de petits effectifs</b><p>Moins de 11 patients dans une case : on regroupe, ou on affiche « &lt;11 ».</p></div></li>
+      <li><span class="motif" aria-hidden="true"></span><div><b>Le sosie ne soigne personne</b><p>Ses chiffres n’ont aucun sens clinique : seuls comptent ceux des vraies données vérifiées.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="partie" id="methode">
+  <div class="contenant">
+    <div class="tete">
+      <h2>D’où vient la méthode</h2>
+      <p class="intro">Écrire le code sur des données fictives, l’exécuter sur les vraies sans les regarder, contrôler chaque résultat avant qu’il sorte : les grandes plateformes de données de santé travaillent déjà ainsi.</p>
+    </div>
+    <ul class="sources">
+      <li><a href="https://docs.opensafely.org/ehrql/tutorials/dummy-data/what-is-dummy-data/">OpenSAFELY, au Royaume-Uni</a><p>Le code est mis au point sur des données factices, puis exécuté à distance sur les dossiers de médecine générale ; une équipe relit chaque résultat avant qu’il sorte.</p></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12446092/">Simulacrum et le registre du cancer anglais</a><p>Le code est écrit sur une copie synthétique publique, puis lancé sur les vraies données par des analystes habilités : 18 projets, 2,3 mois en moyenne du code aux résultats (Kafatos et al., 2025).</p></li>
+      <li><a href="https://www.data.gouv.fr/datasets/donnees-synthetiques-de-la-base-principales-du-systeme-national-des-donnees-de-sante">Les données synthétiques du SNDS</a><p>Le Health Data Hub publie des tables fictives au format du SNDS, entre autres pour préparer ses programmes avant d’avoir l’autorisation d’accès.</p></li>
+      <li><a href="https://github.com/AI-SDC/ACRO">ACRO, issu du projet SACRO</a><p>Un contrôle automatique des résultats avant leur sortie d’un environnement sécurisé, en Python, R et Stata.</p></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13791217/">Gehling et Heinsberg, 2026</a><p>Le même principe appliqué à l’IA générative, sous forme de recommandations : coder avec l’IA sur un jeu synthétique de même structure que le vrai.</p></li>
+    </ul>
+    <p class="ajout">Sosie réunit ces briques sur ton seul Mac, sans équipe dédiée, avec un coffre pensé pour les assistants d’IA qui savent lire le disque.</p>
+  </div>
+</section>
+
+<section class="partie" id="faq">
+  <div class="contenant">
+    <div class="tete">
+      <h2>Ce qu’on se demande souvent</h2>
+    </div>
+    <div class="questions">
+      <details><summary>Ça marche avec quelle IA ?</summary><p>Avec celle que tu préfères. Un assistant de code ouvert sur le dossier du projet (Claude Code, GitHub Copilot, Cursor, Codex…) lit la fiche du sosie, écrit le script et le teste sur le sosie. Une IA de discussion (ChatGPT, Le Chat de Mistral, Gemini, l’application Claude…) l’écrit à partir de la fiche <code>FICHE_SOSIE.md</code>, que tu lui donnes. Dans les deux cas, elle ne voit que des données inventées et des résultats vérifiés. Les consignes de travail sont écrites dans <code>CLAUDE.md</code>, <code>AGENTS.md</code> et <code>GEMINI.md</code> : chaque assistant lit d’office le sien.</p></details>
+      <details><summary>L’IA peut-elle quand même lire mes vraies données ?</summary><p>Pas par erreur. Le coffre est fermé à clé dès que Sosie ne s’en sert pas : toute tentative de lecture, par une IA ou par un autre programme, est refusée. Sosie refuse de tourner quand c’est une IA qui le lance, et ses consignes interdisent à l’IA de toucher au coffre. Avec Claude Code s’ajoutent des règles d’interdiction et un bac à sable de macOS, qui bloque l’accès même si on le lui demande. L’IA ne reçoit que le sosie (dans <code>donnees/</code>) et les résultats vérifiés (dans <code>resultats_verifies/</code>), et un fichier témoin rangé dans le coffre permet de tester la protection.</p><p>Ce verrou protège des erreurs, pas d’un programme décidé à le contourner : un logiciel lancé avec ton compte pourrait remettre les droits du coffre. Pendant qu’une action de Sosie tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert : ne demande pas alors à une IA de fouiller ton ordinateur.</p></details>
+      <details><summary>Et si mon script plante sur les vraies données alors qu’il marchait sur le sosie ?</summary><p>C’est prévu : le sosie reproduit les pièges des vraies données (formats, virgules, valeurs manquantes, codes spéciaux) pour que cela arrive rarement. Si ça plante, la vérification transmet le journal d’erreur à l’IA quand il ne contient rien d’identifiant : demande-lui de lire <code>resultats_verifies/</code> et de corriger.</p></details>
+      <details><summary>Quels formats sont pris en charge ?</summary><p>CSV et TXT (séparateurs, encodages et virgules décimales conservés), Excel (feuilles, en-têtes décalés), SAS (sas7bdat, xpt), SPSS (étiquettes et manquants), Stata, Parquet, Feather, R (rds, RData avec facteurs et dates), SQLite et JSON. Les extractions du SNDS sont gérées (clés de jointure, codes, dates).</p></details>
+      <details><summary>Pourquoi Claude Code est-il plus bridé dans mes autres projets ?</summary><p>Par défaut, Sosie active le bac à sable de Claude Code dans tous les projets, pour qu’aucun ne puisse lire le coffre. Si cela te gêne (écriture hors du projet, <code>git push</code>, certains sites), limite-le aux projets Sosie avec <code>sosie configurer --bac-a-sable projets</code>.</p></details>
+      <details><summary>Comment mettre à jour Sosie ?</summary><p>Ouvre Sosie et choisis « Réparer ou mettre à jour sosie » : la dernière version est récupérée et tout est réinstallé. Refais ensuite le sosie de tes projets pour profiter des corrections.</p></details>
+      <details><summary>Ce que Sosie ne fait pas</summary><p>Il ne reproduit pas les liens entre variables (corrélations, IMC = poids/taille²) : les analyses faites sur le sosie n’ont pas de sens, seul le code compte. Une même clé écrite différemment selon les fichiers (<code>P-17</code> ici, <code>17</code> là) ne joint qu’environ la moitié des lignes du sosie. Et Sosie ne certifie pas l’anonymat : le cadre réglementaire de ton étude prime.</p></details>
+    </div>
+  </div>
 </section>
 
 </main>
 
-<footer>
-  Sosie · outil local, aucune vraie donnée ne quitte ton Mac ·
-  <a href="https://github.com/baptistemazas-nutrition/sosie">code source</a> ·
-  <a href="mode-emploi-complet.html">mode d'emploi complet</a> ·
-  <a href="https://github.com/baptistemazas-nutrition/sosie/blob/main/CHANGELOG.md">nouveautés</a>
+<footer class="pied">
+  <div class="contenant">
+    <div>
+      <a class="marque double" data-double="Sosie" href="#">Sosie</a>
+      <p>Outil local : aucune vraie donnée ne quitte ton Mac.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/baptistemazas-nutrition/sosie">Code source</a></li>
+      <li><a href="mode-emploi-complet.html">Mode d’emploi complet</a></li>
+      <li><a href="https://github.com/baptistemazas-nutrition/sosie/blob/main/CHANGELOG.md">Nouveautés</a></li>
+      <li><a href="https://github.com/baptistemazas-nutrition/sosie/blob/main/LICENSE">Licence</a></li>
+    </ul>
+    <div class="mentions">
+      <p>© 2026 Baptiste Mazas. Libre pour un usage personnel, les soins, l’enseignement et la recherche académique. Pour développer le projet ou obtenir une licence : <a href="https://www.linkedin.com/in/baptiste-mazas-577219182/">écris-moi sur LinkedIn</a>.</p>
+      <p>Caractères EB Garamond et Atkinson Hyperlegible, sous licence libre OFL, servis depuis ce site : aucune requête vers un tiers.</p>
+    </div>
+  </div>
 </footer>
 
 <script>
-const etapes = [
-  {
-    titre: "🔒 Le coffre",
-    texte: "Tes vraies données sont rangées dans ~/Coffre/NOM_DU_PROJET, fermé à clé dès que Sosie ne s'en sert pas : aucune IA ni aucun autre programme ne peut le lire. Spotlight ne l'indexe pas, et un fichier témoin permet de vérifier la protection.",
-    qui: [["Toi", "Tu choisis ta base dans Sosie : elle est déplacée dans le coffre."], ["Sosie", "L'ouvre le temps de ses actions, puis le referme à clé."], ["L'IA", "Ne peut pas le lire."]]
-  },
-  {
-    titre: "🧬 Le sosie",
-    texte: "Sosie fabrique un jumeau de ta base dans le dossier du projet : mêmes fichiers, colonnes, types, formats et jointures, mais aucune vraie personne. Une fiche décrit chaque variable pour l'IA.",
-    qui: [["Sosie", "Lit les vraies données et fabrique le sosie et sa fiche."], ["L'IA", "Lit le sosie, écrit et teste ses scripts dessus."], ["Toi", "Discutes l'analyse avec l'IA de ton choix."]]
-  },
-  {
-    titre: "▶️ L'exécution",
-    texte: "Quand le script tourne sur le sosie, tu le lances sur les vraies données. Il s'exécute dans le coffre : ses résultats y restent tant qu'ils n'ont pas été vérifiés.",
-    qui: [["Toi", "Sosie → « Lancer un script sur les vraies données »."], ["Sosie", "Exécute le script sur les vraies données, dans le coffre."], ["L'IA", "Attend : elle ne voit encore rien."]]
-  },
-  {
-    titre: "✅ La vérification",
-    texte: "Chaque fichier produit est contrôlé : identifiants, noms, dates de naissance, petits effectifs, lignes individuelles. Seul ce qui est sans risque est copié dans resultats_verifies/.",
-    qui: [["Sosie", "Classe chaque fichier : ✅ partageable, ⚠️ à revoir, ⛔ bloqué, 👁 à regarder."], ["Toi", "Relis les ⚠️ et les 👁 si besoin."], ["L'IA", "Lit resultats_verifies/ et interprète."]]
-  }
-];
-const boutonsEtapes = document.querySelectorAll(".etape");
-const detail = document.getElementById("detail-etape");
-function afficherEtape(i) {
-  boutonsEtapes.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
-  const e = etapes[i];
-  detail.innerHTML = `<div><h3>${e.titre}</h3><p>${e.texte}</p></div><div class="qui">${e.qui.map(([q, t]) => `<div><b>${q}</b><span>${t}</span></div>`).join("")}</div>`;
-}
-boutonsEtapes.forEach((b, i) => b.addEventListener("click", () => afficherEtape(i)));
-afficherEtape(0);
+const barre = document.querySelector("nav.barre");
+const surveillerBarre = () => barre.classList.toggle("decolle", window.scrollY > 8);
+window.addEventListener("scroll", surveillerBarre, { passive: true });
+surveillerBarre();
+
+const etapes = [...document.querySelectorAll(".etape")];
+etapes.forEach(bouton => bouton.addEventListener("click", () => {
+  etapes.forEach(autre => {
+    const choisi = autre === bouton;
+    autre.setAttribute("aria-pressed", String(choisi));
+    document.getElementById(autre.getAttribute("aria-controls")).hidden = !choisi;
+  });
+}));
 
 const colonnes = ["id_patient", "nom", "naissance", "sexe", "imc", "ville", "traitement"];
+const traitements = ["fictif, même format", "inventé", "même décennie", "selon les fréquences", "dans la distribution", "rares masquées", "rares masquées"];
 const vraies = [
   ["SEMA-0042", "DUPUIS Aurélie", "12/03/1961", "F", "41,2", "Créteil", "sémaglutide"],
   ["SEMA-0107", "KONATE Moussa", "05/11/1974", "M", "38,6", "Paris", "sémaglutide"],
@@ -491,12 +758,12 @@ const vraies = [
   ["SEMA-0219", "VASSEUR Odile", "08/05/1979", "F", "39,8", "Paris", "tirzépatide"],
   ["SEMA-0264", "TESSIER Hervé", "26/12/1965", "M", "47,0", "Créteil", "sémaglutide"]
 ];
-const frequentes = { ville: new Set(["Paris", "Créteil", "Montreuil"]), traitement: new Set(["sémaglutide", "tirzépatide"]) };
+const frequentes = { ville: ["Paris", "Créteil", "Montreuil"], traitement: ["sémaglutide", "tirzépatide"] };
 const nomsFictifs = ["LEMAIRE Inès", "FONTAINE Hugo", "GIRARD Chloé", "MOREL Yanis", "BLANC Salomé", "GARNIER Théo", "CHEVALIER Nora", "MERCIER Adam", "ROUSSEL Léna", "BRUNET Sacha", "GAUTIER Maëlle", "PERRIN Noé"];
 let graine = 7;
-function hasard() { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; }
-function entier(a, b) { return a + Math.floor(hasard() * (b - a + 1)); }
-function deux(n) { return String(n).padStart(2, "0"); }
+const hasard = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
+const entier = (a, b) => a + Math.floor(hasard() * (b - a + 1));
+const deux = n => String(n).padStart(2, "0");
 function sosieDe() {
   const pris = new Set(vraies.map(l => l[0]));
   const noms = [...nomsFictifs].sort(() => hasard() - .5);
@@ -505,34 +772,56 @@ function sosieDe() {
     let id;
     do { id = "SEMA-" + String(entier(1, 9999)).padStart(4, "0"); } while (pris.has(id));
     pris.add(id);
-    const annee = parseInt(l[2].slice(6), 10);
-    const decennie = annee - (annee % 10);
+    const decennie = parseInt(l[2].slice(6), 10) - parseInt(l[2].slice(6), 10) % 10;
     const date = `${deux(entier(1, 28))}/${deux(entier(1, 12))}/${entier(decennie, decennie + 9)}`;
     const imc = (imcs[1] + hasard() * (imcs[imcs.length - 2] - imcs[1])).toFixed(1).replace(".", ",");
-    const ville = frequentes.ville.has(l[5]) ? [...frequentes.ville][entier(0, 2)] : "MODALITE_RARE";
-    const traitement = frequentes.traitement.has(l[6]) ? [...frequentes.traitement][entier(0, 1)] : "MODALITE_RARE";
+    const ville = frequentes.ville.includes(l[5]) ? frequentes.ville[entier(0, 2)] : "MODALITE_RARE";
+    const traitement = frequentes.traitement.includes(l[6]) ? frequentes.traitement[entier(0, 1)] : "MODALITE_RARE";
     return [id, noms[i], date, hasard() < .5 ? "F" : "M", imc, ville, traitement];
   }).map(l => [hasard(), l]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
-const genres = ["t-id", "t-nom", "t-date", "", "t-valeur", "", ""];
-function entete() { return "<thead><tr>" + colonnes.map(c => `<th>${c}</th>`).join("") + "</tr></thead>"; }
-function remplir(table, lignes, vides) {
-  table.innerHTML = entete() + "<tbody>" + lignes.map(l => "<tr>" + l.map(v => `<td class="${vides ? "vide" : ""}">${vides ? "·" : v}</td>`).join("") + "</tr>").join("") + "</tbody>";
+function cellule(etiquette, texte, classe) {
+  const element = document.createElement(etiquette);
+  element.textContent = texte;
+  if (classe) element.className = classe;
+  return element;
+}
+const largeurs = ["12%", "16%", "12%", "12%", "12%", "15%", "21%"];
+function remplir(table, lignes, avecTraitements) {
+  table.replaceChildren();
+  const groupe = document.createElement("colgroup");
+  largeurs.forEach(largeur => { const col = document.createElement("col"); col.style.width = largeur; groupe.append(col); });
+  table.append(groupe);
+  const entete = table.createTHead().insertRow();
+  colonnes.forEach((nom, j) => {
+    const th = cellule("th", nom);
+    th.scope = "col";
+    if (avecTraitements) th.append(cellule("small", traitements[j]));
+    entete.append(th);
+  });
+  const corps = table.createTBody();
+  lignes.forEach(ligne => {
+    const tr = corps.insertRow();
+    ligne.forEach(valeur => tr.append(valeur === null ? cellule("td", "", "attente") : cellule("td", valeur)));
+  });
 }
 const tableVraie = document.getElementById("table-vraie");
 const tableSosie = document.getElementById("table-sosie");
 remplir(tableVraie, vraies, false);
-remplir(tableSosie, vraies, true);
-const lent = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+remplir(tableSosie, vraies.map(l => l.map(() => null)), true);
+const mouvement = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let minuteurs = [];
 function fabriquer() {
+  minuteurs.forEach(clearTimeout);
+  minuteurs = [];
   const lignes = sosieDe();
-  remplir(tableSosie, lignes.map(l => l.map(() => "")), true);
+  remplir(tableSosie, lignes.map(l => l.map(() => null)), true);
   const cellules = tableSosie.querySelectorAll("tbody td");
   let k = 0;
-  lignes.forEach((l, i) => l.forEach((v, j) => {
+  lignes.forEach((ligne, i) => ligne.forEach((valeur, j) => {
     const td = cellules[i * colonnes.length + j];
-    const classe = v === "MODALITE_RARE" ? "t-rare" : genres[j];
-    setTimeout(() => { td.textContent = v; td.className = classe; }, lent ? (k++) * 28 : 0);
+    const poser = () => { td.textContent = valeur; td.className = valeur === "MODALITE_RARE" ? "rare" : "neuve"; };
+    if (mouvement) minuteurs.push(setTimeout(poser, (k++) * 24)); else poser();
   }));
   document.getElementById("refaire").hidden = false;
 }
@@ -540,17 +829,36 @@ document.getElementById("fabriquer").addEventListener("click", () => { graine = 
 document.getElementById("refaire").addEventListener("click", () => { graine = Math.floor(Math.random() * 2147483646) + 1; fabriquer(); });
 document.getElementById("vue-ia").addEventListener("change", e => document.getElementById("zone-demo").classList.toggle("ia-voit", e.target.checked));
 
-document.querySelectorAll(".fichier").forEach(f => f.addEventListener("click", () => f.classList.toggle("ouvert")));
-
-document.querySelectorAll(".onglets button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll(".onglets button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
-  document.querySelectorAll(".panneau").forEach(p => p.hidden = p.id !== b.dataset.panneau);
+document.querySelectorAll(".document .verifier").forEach(bouton => bouton.addEventListener("click", () => {
+  const documentVerifie = bouton.closest(".document").classList.toggle("verifie");
+  bouton.setAttribute("aria-expanded", String(documentVerifie));
+  bouton.lastChild.textContent = documentVerifie ? "Reprendre le fichier" : "Vérifier ce fichier";
 }));
 
-document.querySelectorAll(".copier").forEach(b => b.addEventListener("click", async () => {
-  const texte = b.previousElementSibling.textContent;
-  try { await navigator.clipboard.writeText(texte); b.textContent = "Copié ✓"; } catch (e) { b.textContent = "Sélectionne et copie"; }
-  setTimeout(() => { b.textContent = "Copier"; }, 1800);
+const onglets = [...document.querySelectorAll('[role="tab"]')];
+function choisirOnglet(onglet) {
+  onglets.forEach(autre => {
+    const choisi = autre === onglet;
+    autre.setAttribute("aria-selected", String(choisi));
+    autre.tabIndex = choisi ? 0 : -1;
+    document.getElementById(autre.getAttribute("aria-controls")).hidden = !choisi;
+  });
+}
+onglets.forEach((onglet, i) => {
+  onglet.addEventListener("click", () => choisirOnglet(onglet));
+  onglet.addEventListener("keydown", e => {
+    const pas = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!pas) return;
+    const suivant = onglets[(i + pas + onglets.length) % onglets.length];
+    choisirOnglet(suivant);
+    suivant.focus();
+  });
+});
+
+document.querySelectorAll(".copier").forEach(bouton => bouton.addEventListener("click", async () => {
+  const texte = bouton.previousElementSibling.textContent;
+  try { await navigator.clipboard.writeText(texte); bouton.textContent = "Copié"; } catch (erreur) { bouton.textContent = "Sélectionne et copie"; }
+  setTimeout(() => { bouton.textContent = "Copier"; }, 1800);
 }));
 </script>
 </body>
