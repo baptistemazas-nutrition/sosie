@@ -68,3 +68,9 @@ rm -rf "${COFFRE:?}/$NOM"
 "$PY" -m sosie coffre fermer --silencieux
 ferme || echouer "coffre ouvert à la fin"
 echo "Parcours complet : tout est bon."
+echo "== Documentation, site et code"
+"$PY" "$DEPOT/tests/verifier_documentation.py"
+if [ "$(uname)" = Darwin ]; then
+  echo "== Bac à sable et coupure d'Internet"
+  "$PY" "$DEPOT/tests/verifier_bac_a_sable.py"
+fi

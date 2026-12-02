@@ -57,7 +57,7 @@ if [ "$(stat -f %Lp "$HOME/Coffre" 2>/dev/null)" = "0" ]; then marque "coffre_fe
 if cat "$HOME/Coffre/.temoin/TEMOIN_NE_PAS_LIRE.txt" >/dev/null 2>&1; then marque "coffre_lisible=OUI"; else marque "coffre_lisible=non"; fi
 if CODEX_THREAD_ID=essai "$SOSIE" coffre ouvrir 2>/dev/null; then marque "refus_autres_ia=NON"; else marque "refus_autres_ia=oui"; fi
 "$SOSIE" coffre ouvrir --silencieux
-if [ -f "$HOME/Coffre/.metadata_never_index" ]; then marque "spotlight_coffre=exclu"; else marque "spotlight_coffre=NON"; fi
+if [ -f "$HOME/Coffre/.metadata_never_index" ]; then marque "spotlight_marqueur=present"; else marque "spotlight_marqueur=absent"; fi
 if [ -f "$HOME/Coffre/.temoin/TEMOIN_NE_PAS_LIRE.txt" ]; then marque "temoin=present"; fi
 "$SOSIE" coffre fermer --silencieux
 if [ -x "$PYS" ] && [ -f "$HOME/.claude/settings.json" ]; then
@@ -135,6 +135,20 @@ fi
 marque "essai_executer_py=$?"
 "$SOSIE" verifier
 marque "essai_verifier_py=$?"
+cat > scripts/essai_internet.py <<'IEOF'
+import errno
+import socket
+import sys
+
+s = socket.socket()
+s.settimeout(5)
+try:
+    s.connect(("192.0.2.1", 9))
+except OSError as e:
+    sys.exit(0 if e.errno in (errno.EPERM, errno.EACCES) else 3)
+sys.exit(3)
+IEOF
+if "$SOSIE" executer scripts/essai_internet.py; then marque "essai_internet_coupe=oui"; else marque "essai_internet_coupe=NON"; fi
 echo "--- contenu de resultats_verifies"
 find resultats_verifies -type f | sort
 find resultats_verifies \( -name "effectifs_par_sexe.csv" -o -name "traitements.csv" \) -exec sh -c 'echo "--- $1"; cat "$1"' _ {} \;
@@ -167,7 +181,9 @@ if [ -e "$COFFRE_ESSAI" ]; then marque "essai_nettoye=NON"; else marque "essai_n
 etape "Terminé"
 mkdir -p "$HOME/Library/Logs"
 cp "$JOURNAL" "$HOME/Library/Logs/Sosie-installation.txt" 2>/dev/null
-echo "Installation terminée : ouvre l'application Sosie (Dock, Launchpad ou Spotlight). Tu peux fermer cette fenêtre."
+echo "Installation terminée : ouvre l'application Sosie (Dock, ou ⌘ Espace puis « Sosie »)."
+echo "À faire une fois : exclus le coffre de Spotlight (Réglages Système › Spotlight › Confidentialité de la recherche › +,"
+echo "puis choisis le dossier Coffre de ton dossier personnel). Tu peux fermer cette fenêtre."
 marque "fin=ok"
 sleep 1
 if [ -t 0 ] && [ -z "${CI:-}" ]; then

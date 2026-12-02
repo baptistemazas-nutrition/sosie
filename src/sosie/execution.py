@@ -420,7 +420,23 @@ def chemin_disque(chemin):
     return courant
 
 
-def profil_sbpl(racine, dossier, temporaire, strict):
+RESEAU_SBPL = (
+    '(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))',
+    '(deny network-outbound (remote ip "*:*"))(allow network-outbound (remote ip "localhost:*"))',
+)
+SONDE_RESEAU = (
+    "import errno, socket, sys\n"
+    "s = socket.socket()\n"
+    "s.settimeout(2)\n"
+    "try:\n"
+    "    s.connect(('192.0.2.1', 9))\n"
+    "except OSError as e:\n"
+    "    sys.exit(0 if e.errno in (errno.EPERM, errno.EACCES) else 1)\n"
+    "sys.exit(1)\n"
+)
+
+
+def profil_sbpl(racine, dossier, temporaire, strict, reseau=None):
     projet = chaine_sbpl(chemin_disque(racine))
     donnees = chaine_sbpl(chemin_disque(Path(racine) / DOSSIER_DONNEES))
     autorises = " ".join(f"(subpath {chaine_sbpl(chemin_disque(p))})" for p in (dossier, temporaire) if p)
@@ -433,6 +449,8 @@ def profil_sbpl(racine, dossier, temporaire, strict):
         regles.append(f"(allow file-write* {autorises})")
     regles.append(f"(deny file-write* (subpath {projet}))")
     regles.append(f"(deny file-read* (subpath {donnees}))")
+    if reseau:
+        regles.append(reseau)
     return "".join(regles)
 
 
@@ -462,21 +480,36 @@ def essai_bac_a_sable(profil, racine, dossier):
     return "ok"
 
 
-def bac_a_sable_mac(racine, dossier, temporaire):
+def internet_bloque(profil):
+    try:
+        sortie = subprocess.run(["/usr/bin/sandbox-exec", "-p", profil, sys.executable, "-c", SONDE_RESEAU],
+                                capture_output=True, timeout=20)
+    except Exception:
+        return False
+    return sortie.returncode == 0
+
+
+def bac_a_sable_mac(racine, dossier, temporaire, internet=False):
     if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").exists():
-        return None, "indisponible"
+        return None, "indisponible", False
     projet = os.path.realpath(racine)
     if os.path.realpath(dossier).startswith(projet + os.sep):
-        return None, "indisponible"
+        return None, "indisponible", False
     dernier = "erreur"
     for strict in (True, False):
-        profil = profil_sbpl(racine, dossier, temporaire, strict)
-        dernier = essai_bac_a_sable(profil, racine, dossier)
-        if dernier == "ok":
-            return ["/usr/bin/sandbox-exec", "-p", profil], "strict" if strict else "projet"
-        if dernier == "inefficace":
-            return None, "inefficace"
-    return None, dernier
+        mode = "strict" if strict else "projet"
+        for reseau in ([None] if internet else [*RESEAU_SBPL, None]):
+            profil = profil_sbpl(racine, dossier, temporaire, strict, reseau)
+            dernier = essai_bac_a_sable(profil, racine, dossier)
+            if dernier == "inefficace":
+                return None, "inefficace", False
+            if dernier != "ok":
+                continue
+            if reseau is None:
+                return ["/usr/bin/sandbox-exec", "-p", profil], mode, False
+            if internet_bloque(profil):
+                return ["/usr/bin/sandbox-exec", "-p", profil], mode, True
+    return None, dernier, False
 
 
 def nom_execution(etiquette):
@@ -643,7 +676,7 @@ def environnement_execution(racine, dossier, temporaire):
     return environnement
 
 
-def executer(racine, config, elements, afficher=False):
+def executer(racine, config, elements, afficher=False, internet=False):
     from .config import verifier_coffre_projet
 
     coffre_projet = verifier_coffre_projet(racine, config)
@@ -659,7 +692,7 @@ def executer(racine, config, elements, afficher=False):
     avant = etat_fichiers(dossier)
     temporaire, temporaire_reel, lien = dossier_temporaire(chemin_coffre())
     try:
-        prefixe, mode = bac_a_sable_mac(racine, dossier, temporaire_reel)
+        prefixe, mode, coupe = bac_a_sable_mac(racine, dossier, temporaire_reel, internet)
         prefixe = prefixe or []
         (dossier / MANIFESTE_EXECUTION).write_text(json.dumps({
             "commandes": [c for c, _ in commandes],
@@ -672,6 +705,7 @@ def executer(racine, config, elements, afficher=False):
             "conversions": conversions,
             "bac_a_sable": bool(prefixe),
             "isolement": mode,
+            "internet": "coupé" if coupe else ("autorisé" if internet else "non coupé"),
         }, ensure_ascii=False, indent=1), encoding="utf-8")
         environnement = environnement_execution(racine, dossier, temporaire)
         print(f"▶ Exécution sur les VRAIES données, dans le coffre :\n  {dossier}")
@@ -693,6 +727,12 @@ def executer(racine, config, elements, afficher=False):
                 print("⚠ L'isolement macOS ne bloque pas l'accès au projet sur ce Mac : je surveille le projet pendant l'exécution.")
             else:
                 print("⚠ Isolement macOS indisponible : je surveille le dossier du projet pendant l'exécution.")
+        if coupe:
+            print("  Internet est coupé pour le script : il ne peut rien envoyer hors de ton Mac.")
+        elif internet:
+            print("⚠ Internet est ouvert au script (--internet) : il pourrait envoyer de vraies données. Relis-le avant.")
+        else:
+            print("⚠ Internet n'a pas pu être coupé ici : relis le script, il ne doit rien envoyer sur Internet.")
         if not afficher:
             print("  La sortie du script va dans le journal du coffre (elle peut contenir de vraies données).")
         empreinte = empreinte_projet(racine)
@@ -727,7 +767,7 @@ def executer(racine, config, elements, afficher=False):
     (dossier / MANIFESTE_EXECUTION).write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
     return dossier, code, {"exclus": exclus, "non_copies": non_copies, "conversions": conversions, "quarantaine": deplaces,
                            "signales": signales, "bac_a_sable": bool(prefixe), "isolement": mode, "produits": produits,
-                           "exterieurs": exterieurs}
+                           "exterieurs": exterieurs, "internet_coupe": coupe}
 
 
 def derniere_execution(coffre_projet):

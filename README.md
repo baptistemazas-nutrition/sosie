@@ -13,7 +13,7 @@ Sosie range les vraies données dans un **coffre fermé à clé**, fabrique un *
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/visuels/cycle-sombre.png">
-  <img src="docs/visuels/cycle-clair.png" width="100%" alt="Le cycle en quatre temps. 1, le coffre : tes vraies données, fermées à clé sur ton Mac. 2, le sosie : un jumeau fictif sur lequel l'IA écrit et teste le script. 3, l'exécution : tu lances ce script sur les vraies données. 4, la vérification : seuls les résultats sans risque reviennent à l'IA.">
+  <img src="docs/visuels/cycle-clair.png" width="100%" alt="Le cycle en quatre temps. 1, le coffre : tes vraies données, fermées à clé sur ton Mac. 2, le sosie : un jumeau fictif sur lequel l'IA écrit et teste le script. 3, l'exécution : tu lances ce script sur les vraies données. 4, la vérification : seuls les résultats jugés sans risque reviennent à l'IA.">
 </picture>
 
 ## Installer sur un Mac
@@ -22,14 +22,15 @@ Sosie range les vraies données dans un **coffre fermé à clé**, fabrique un *
 2. Dans le dossier cloné, double-clique sur **`Installer Sosie.command`**.
    En quelques minutes (connexion Internet nécessaire), l'installation :
    - installe l'outil `sosie` (Python 3.12 et ses bibliothèques, dans un environnement isolé) ;
-   - crée le coffre `~/Coffre`, le ferme à clé, l'exclut de Spotlight et règle en plus Claude Code ;
+   - crée le coffre `~/Coffre`, le ferme à clé et règle en plus Claude Code ;
    - installe l'application **Sosie** dans `~/Applications` et l'ajoute au Dock ;
-   - fait un essai complet sur des données fictives, puis l'efface.
+   - fait un essai complet sur des données fictives (coupure d'Internet comprise), puis l'efface.
 
    Le compte rendu est dans `journaux/installation.txt` (non suivi par git).
-3. Ouvre **Sosie** › **Nouveau projet**, donne un nom, choisis ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code.
+3. Une fois pour toutes, exclus le coffre de Spotlight : *Réglages Système › Spotlight › Confidentialité de la recherche* › `+` › dossier `Coffre`.
+4. Ouvre **Sosie** › **Nouveau projet**, donne un nom, choisis ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code.
 
-**Mettre à jour** : Sosie › *Réparer ou mettre à jour sosie* (ou, dans GitHub Desktop, *Fetch origin* puis *Pull*, et de nouveau `Installer Sosie.command`). Dans chaque projet, refais ensuite le sosie (*Refaire le sosie d'un projet*) pour profiter des corrections.
+**Mettre à jour** : Sosie › *Réparer ou mettre à jour sosie* télécharge la dernière version et réinstalle tout (ou, dans GitHub Desktop, *Fetch origin* puis *Pull*, et de nouveau `Installer Sosie.command`). Dans chaque projet, refais ensuite le sosie (*Refaire le sosie d'un projet*) pour profiter des corrections.
 
 Sans Mac ou sans l'application : `sh installer.sh` installe seulement l'outil en ligne de commande.
 
@@ -43,7 +44,7 @@ Sans Mac ou sans l'application : `sh installer.sh` installe seulement l'outil en
 | État et protection d'un projet | `sosie etat` |
 | Ouvrir le coffre d'un projet, puis le refermer | `sosie coffre ouvrir` puis `sosie coffre fermer` |
 
-L'IA ne peut pas lancer ces commandes (Sosie refuse) : c'est toi qui touches aux vraies données. Elle ne lit que `donnees/` (le sosie) et `resultats_verifies/`.
+Ces commandes, sauf `sosie etat` et `sosie coffre fermer`, refusent de tourner si c'est une IA qui les lance : c'est toi qui touches aux vraies données. Sur Mac, le script tourne dans un bac à sable de macOS, sans accès à Internet. L'IA ne lit que `donnees/` (le sosie) et `resultats_verifies/`.
 
 ## D'où vient la méthode
 
@@ -77,15 +78,16 @@ L'IA ne peut pas lancer ces commandes (Sosie refuse) : c'est toi qui touches aux
 ## Sécurité
 
 - Ce dépôt ne contient **aucune donnée réelle**, et le `.gitignore` refuse les fichiers de données. Les tests fabriquent leurs propres données fictives.
-- Le coffre est fermé à clé (droits d'accès retirés) dès que Sosie ne s'en sert pas : toute lecture y est alors refusée, à une IA comme à n'importe quel programme. Sosie refuse de tourner quand une IA le lance (Claude Code, Codex, Copilot, Cursor, Gemini…) et écrit ses consignes dans `CLAUDE.md`, `AGENTS.md` et `GEMINI.md`. Avec Claude Code s'ajoutent des règles d'interdiction et un bac à sable de macOS, qui bloque vraiment l'accès. N'ajoute jamais le dossier `Coffre` à un outil d'IA.
+- Le coffre est fermé à clé (droits d'accès retirés) dès que Sosie ne s'en sert pas : toute lecture y est alors refusée, à une IA comme à tout programme lancé avec ton compte. Les commandes de Sosie qui touchent aux vraies données refusent de tourner quand une IA les lance (Claude Code, Codex, Copilot, Cursor, Gemini…), et Sosie écrit ses consignes dans `CLAUDE.md`, `AGENTS.md` et `GEMINI.md`. Sur Mac, les scripts lancés sur les vraies données tournent dans un bac à sable de macOS, sans accès à Internet. Avec Claude Code s'ajoutent des règles d'interdiction et un bac à sable de macOS, qui bloque vraiment l'accès. N'ajoute jamais le dossier `Coffre` à un outil d'IA.
 - Ce verrou protège des erreurs, pas d'un programme décidé à le contourner : un logiciel lancé avec ton compte pourrait remettre les droits du coffre. Le détail est dans la partie « La protection » du [mode d'emploi complet](LISEZMOI.md).
 - Par défaut, `sosie configurer` active le bac à sable de Claude Code dans tous les projets, pour qu'aucun ne puisse lire le coffre. Pour le limiter aux projets Sosie : `sosie configurer --bac-a-sable projets`.
 
 ## Développement
 
 - `sosie autotest` : contrôle rapide de bout en bout.
-- `tests/lancer_tests.sh` : non-régression complète sur une cohorte fictive de 312 patients (une dizaine de formats). À lancer dans le Terminal : sosie refuse volontairement de tourner sous Claude Code.
-- GitHub Actions : à chaque envoi, installation, analyse statique et non-régression sous Linux ; l'installation complète sur Mac (application comprise) se lance à la main depuis l'onglet *Actions*.
+- `tests/lancer_tests.sh` : non-régression complète sur une cohorte fictive de 312 patients (une dizaine de formats), puis cohérence entre la documentation, le site et le code (`tests/verifier_documentation.py`, qui rejoue aussi la démonstration du site avec le vrai sosie). À lancer dans le Terminal : sosie refuse volontairement de tourner sous Claude Code.
+- GitHub Actions : à chaque envoi, installation, analyse statique et non-régression sous Linux ; pour chaque pull request (ou à la main), installation complète sur Mac, non-régression, bac à sable et coupure d'Internet (`tests/verifier_bac_a_sable.py`) et toutes les actions de l'application sur des données fictives (`tests/verifier_application.sh`).
+- [`VERIFICATION.md`](VERIFICATION.md) : chaque promesse du site et des modes d'emploi, avec le code qui la tient et le test qui la contrôle.
 - Identité visuelle : `outils/visuels.html` est la source de l'icône, des bannières et de l'image d'aperçu ; `python3 outils/fabriquer_visuels.py` les régénère (Playwright et Pillow).
 - Conventions : textes et code en français, pas de commentaires dans le code, version dans `src/sosie/__init__.py` et `pyproject.toml`.
 
