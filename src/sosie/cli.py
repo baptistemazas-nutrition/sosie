@@ -85,7 +85,7 @@ def info(texte):
 AIDE = f"""sosie {__version__} — travailler avec l'IA sans lui montrer les vraies données
 
 Le principe : tes vraies données restent dans un coffre (~/Coffre), fermé à clé dès que sosie ne s'en
-sert pas : aucune IA ne peut le lire. sosie fabrique un SOSIE fictif (mêmes fichiers, mêmes colonnes,
+sert pas : toute lecture y est alors refusée. sosie fabrique un SOSIE fictif (mêmes fichiers, mêmes colonnes,
 mêmes formats, valeurs inventées) sur lequel l'IA écrit et teste les scripts. Tu lances ensuite le même
 script sur les vraies données.
 
@@ -226,7 +226,7 @@ def cmd_configurer(args):
         afficher_test_protection(coffre)
     print()
     if fermer_coffre(coffre):
-        bien("Coffre fermé à clé : seul sosie l'ouvre, le temps de ses actions. Aucune IA ni aucun autre programme ne peut le lire.")
+        bien("Coffre fermé à clé : seul sosie l'ouvre, le temps de ses actions. Le reste du temps, toute lecture y est refusée, à une IA comme à un autre programme.")
     elif ouvertures_actives(sauf=os.getpid()):
         info("Coffre ouvert par une autre commande sosie en cours : il se fermera à clé quand elle aura fini.")
     else:
@@ -1133,7 +1133,7 @@ def cmd_etat(args):
         bien(f"{coffre}")
         etait_ferme = etat_coffre["etait_ferme"] if etat_coffre is not None else coffre_ferme(coffre)
         if etait_ferme:
-            bien("Fermé à clé quand sosie ne s'en sert pas : aucune IA ni aucun autre programme ne peut le lire")
+            bien("Fermé à clé quand sosie ne s'en sert pas : toute lecture y est refusée, à une IA comme à un autre programme")
         elif ouvertures_actives(sauf=os.getpid()):
             info("Ouvert par une commande sosie en cours : il se fermera à clé quand elle aura fini")
         else:

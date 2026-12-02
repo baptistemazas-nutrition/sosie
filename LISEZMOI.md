@@ -3,7 +3,8 @@
 ## Le principe
 
 Tes vraies données restent dans un **coffre** (`~/Coffre`) **fermé à clé** : `sosie` ne l'ouvre que le temps de
-ses propres actions, puis le referme. Aucune IA, ni aucun autre programme, ne peut le lire.
+ses propres actions, puis le referme. Tant qu'il est fermé, toute lecture est refusée, à une IA comme à n'importe quel
+autre programme (la partie « La protection » dit ce que ce verrou couvre, et ce qu'il ne couvre pas).
 `sosie` fabrique un **sosie** de chaque base : mêmes fichiers, mêmes colonnes, mêmes formats, mêmes clés
 de jointure, mais des valeurs inventées. L'IA écrit et teste les scripts sur le sosie. C'est ensuite toi qui
 lances le même script sur les vraies données, en une commande.
@@ -152,7 +153,7 @@ Les vrais résultats (ici, ceux des données d'exemple) arrivent dans `resultats
    ```
    Chaque fichier produit est classé :
 
-   | | Signification | Copié pour l'IA ? |
+   | Symbole | Signification | Copié pour l'IA ? |
    |---|---|---|
    | ✅ | rien de suspect | oui, dans `resultats_verifies/` |
    | ⚠️ | effectif < 11, liste de patients, valeur min/max, modalité rare, objet R ou modèle | non (tu peux forcer après avoir regardé) |

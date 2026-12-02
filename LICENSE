@@ -11,7 +11,8 @@ Ce qui demande l'accord écrit préalable de l'auteur :
 - le vendre, l'intégrer à un autre produit ou service, ou l'exploiter commercialement de quelque façon que ce soit.
 
 Les conditions d'utilisation de GitHub permettent de consulter ce dépôt et d'en faire une copie (« fork ») sur GitHub ; elles ne donnent aucun autre droit.
-Les composants de tiers éventuellement inclus restent régis par leur propre licence.
+Les composants de tiers éventuellement inclus restent régis par leur propre licence, notamment les caractères
+EB Garamond et Atkinson Hyperlegible du dossier docs/polices/ (SIL Open Font License 1.1, texte joint).
 
 Collaboration, partenariat ou licence : écrivez à Baptiste Mazas sur LinkedIn,
 https://www.linkedin.com/in/baptiste-mazas-577219182/

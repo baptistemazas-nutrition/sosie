@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.3.1 — décembre 2026
+
+- **Nouvelle identité visuelle, violette** : icône de l'application (un S et son double), site refondu (démonstration, vérification « au tampon », mode sombre, lecture sur téléphone), modes d'emploi et README illustrés. Caractères EB Garamond et Atkinson Hyperlegible, servis par le site lui-même : aucune requête vers un tiers.
+- **Protection du coffre décrite au plus juste**, dans l'outil, l'application, les modes d'emploi et le site : tant que le coffre est fermé, toute lecture y est refusée ; ce verrou protège des erreurs, pas d'un programme décidé à le contourner. Le bac à sable de Claude Code reste la barrière la plus forte.
+- Nouvelle partie « D'où vient la méthode » : OpenSAFELY, Simulacrum, données synthétiques du SNDS, ACRO, et les recommandations de Gehling et Heinsberg (2026).
+
 ## 1.3.0 — novembre 2026
 
 - **Coffre fermé à clé pour toutes les IA** : ses droits d'accès sont retirés dès que sosie ne s'en sert pas ; sosie ne l'ouvre que le temps de ses actions, puis le referme. Aucune IA (Claude, ChatGPT, Copilot, Cursor, Codex, Gemini…) ni aucun autre programme ne peut le lire par erreur. Nouvelles commandes `sosie coffre ouvrir`, `sosie coffre fermer` et `sosie coffre` (état) ; bouton « Fermer le coffre » dans l'application.
