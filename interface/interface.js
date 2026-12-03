@@ -795,9 +795,19 @@
       if (!r.fini) await pause(200);
     }
     resultats.push("tache=" + (r.fini && Number(r.code) === 0 && texte.trim().endsWith(d.version) ? "ok" : "NON"));
+    if (document.fonts) await document.fonts.ready;
     resultats.push("polices=" + (document.fonts && document.fonts.check("700 38px 'EB Garamond'") ? "ok" : "NON"));
     return resultats.join(" ");
   };
+
+  document.addEventListener("contextmenu", (e) => {
+    const champ = e.target.closest && e.target.closest("input, textarea");
+    const choisi = String(window.getSelection ? window.getSelection() : "").trim();
+    if (!champ && !choisi) e.preventDefault();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "r")) e.preventDefault();
+  });
 
   async function demarrer() {
     if (Demo.actif) document.body.classList.add("mode-demo");

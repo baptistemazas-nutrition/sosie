@@ -12,6 +12,9 @@ property quitterApres : false
 property fermeture : false
 
 on run
+	set fermeture to false
+	set quitterApres to false
+	set taches to {}
 	set aide to POSIX path of (path to resource "sosie-app.sh")
 	my creerFenetre()
 end run

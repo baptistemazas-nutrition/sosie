@@ -1041,16 +1041,50 @@ function Charger-WebView2 {
     }
 }
 
+function Preparer-Ecran {
+    $script:Echelle = 1.0
+    try {
+        if (-not ("Sosie.Ecran" -as [type])) {
+            Add-Type -Namespace Sosie -Name Ecran -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr contexte);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr fenetre, int attribut, ref int valeur, int taille);
+'@
+        }
+        $fait = $false
+        try { $fait = [Sosie.Ecran]::SetProcessDpiAwarenessContext([IntPtr](-2)) } catch { }
+        if (-not $fait) { [Sosie.Ecran]::SetProcessDPIAware() | Out-Null }
+        $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+        $script:Echelle = [Math]::Max(1.0, $g.DpiX / 96.0)
+        $g.Dispose()
+    } catch { }
+}
+
+function Colorer-Barre($Fenetre) {
+    try {
+        foreach ($paire in @(@(20, 1), @(35, 0x0058182E), @(36, 0x00FFFFFF), @(34, 0x0058182E))) {
+            $valeur = [int]$paire[1]
+            [Sosie.Ecran]::DwmSetWindowAttribute($Fenetre.Handle, [int]$paire[0], [ref]$valeur, 4) | Out-Null
+        }
+    } catch { }
+}
+
 function Interface-Fenetre {
     if (-not (Test-Path -LiteralPath (Join-Path $Ressources "interface\index.html"))) { return $false }
     if (-not (Charger-WebView2)) { return $false }
     $script:Echec = $false
+    Preparer-Ecran
+    $e = $script:Echelle
+    $zone = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $largeur = [int][Math]::Min(1120 * $e, $zone.Width - 40 * $e)
+    $hauteur = [int][Math]::Min(740 * $e, $zone.Height - 60 * $e)
     $f = New-Object System.Windows.Forms.Form
     $f.Text = "Sosie"
     $f.StartPosition = "CenterScreen"
-    $f.ClientSize = New-Object System.Drawing.Size(1120, 740)
-    $f.MinimumSize = New-Object System.Drawing.Size(920, 640)
+    $f.ClientSize = New-Object System.Drawing.Size($largeur, $hauteur)
+    $f.MinimumSize = New-Object System.Drawing.Size([int][Math]::Min(920 * $e, $largeur), [int][Math]::Min(640 * $e, $hauteur))
     $f.BackColor = Couleur "#2e1858"
+    $f.add_Load({ Colorer-Barre $script:Fenetre })
     $icone = Join-Path $Ressources "sosie.ico"
     if (Test-Path -LiteralPath $icone) {
         try { $f.Icon = New-Object System.Drawing.Icon($icone) } catch { }
@@ -1076,6 +1110,7 @@ function Interface-Fenetre {
         $c.Settings.IsStatusBarEnabled = $false
         $c.Settings.AreDefaultContextMenusEnabled = $false
         $c.Settings.IsZoomControlEnabled = $false
+        try { $c.Settings.AreBrowserAcceleratorKeysEnabled = $false } catch { }
         $c.SetVirtualHostNameToFolderMapping("sosie.local", (Join-Path $Ressources "interface"), [Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Allow)
         $c.add_WebMessageReceived({
             param($s, $m)
