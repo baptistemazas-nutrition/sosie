@@ -139,11 +139,15 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\verifier_application_windows.ps1
           exit $LASTEXITCODE
       - name: Verrou du coffre, IA détectées, confirmation, consignes
+        env:
+          PYTHONUTF8: "1"
         run: |
           $py = Join-Path $env:APPDATA "uv\tools\sosie\Scripts\python.exe"
           & $py tests\verifier_verrou.py
           exit $LASTEXITCODE
       - name: Non-régression sur une cohorte fictive
+        env:
+          PYTHONUTF8: "1"
         run: |
           $py = Join-Path $env:APPDATA "uv\tools\sosie\Scripts\python.exe"
           $tmp = Join-Path $env:RUNNER_TEMP "cohorte"
