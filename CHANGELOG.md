@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.5.0 — décembre 2026
+
+- **Une vraie fenêtre pour l'application Sosie, sur Mac et sur Windows**, aux couleurs de Sosie, à la place des listes de choix. À gauche, le coffre (fermé à clé ou ouvert, avec un bouton pour le refermer) et les projets ; à droite, la page du projet choisi, qui suit le parcours des données : les vraies données au coffre, le sosie, les scripts écrits avec l'IA dans VS Code, puis les vrais résultats, vérifiés. L'étape suivante est mise en avant. Au premier lancement, une page d'accueil explique le principe et propose de créer un premier projet ou d'essayer avec des données d'exemple. Le mode sombre suit celui de l'ordinateur.
+- **Les actions se déroulent dans la fenêtre**, journal en direct : nouveau projet, ajout de données, sosie refait, script lancé sur les vraies données puis vérifié, séance sans IA, état du projet. Une fois l'action finie, Sosie propose la suite (ouvrir les résultats vérifiés, ouvrir le projet dans VS Code). Plus de fenêtre de Terminal ou de PowerShell, sauf pour la mise à jour, après laquelle Sosie se rouvre. Quand une séance sans IA ou un réglage laisse le coffre ouvert, un bouton le referme ; quitter Sosie le referme aussi. Les réglages (mise à jour, exclusion du coffre de Spotlight, emplacement des nouveaux projets) ont leur page.
+- **Pour tout le monde** : plus aucun exemple ni emplacement propre à un utilisateur. Les nouveaux projets vont par défaut à côté des précédents, sinon dans `Documents/Projets sosie`.
+- **Confirmation plus stricte** : seule la fenêtre de Sosie elle-même dispense de confirmer l'ouverture du coffre ; un script de l'application lancé par un autre programme doit être confirmé.
+- Sur Windows, la fenêtre utilise le moteur WebView2 de Windows, présent avec Microsoft Edge ; s'il manque, Sosie reprend ses fenêtres de choix.
+- **Nouveaux contrôles automatiques** : la fenêtre est ouverte sur Mac et sur Windows à chaque pull request (dialogue avec Sosie, action en arrière-plan, polices), capture d'écran à l'appui ; état des projets ; séance laissée ouverte puis refermée par le bouton ; confirmation demandée à un script de l'application lancé hors de l'application.
+
 ## 1.4.1 — décembre 2026
 
 - **Scripts R et fichier de démarrage de R** : quand le `~/.Rprofile` change de dossier (pour activer un projet renv, par exemple), un script lancé sur les vraies données ne trouvait plus `donnees/`, et ce qu'il écrivait dans `resultats/` pouvait atterrir hors du coffre. Sosie lit maintenant ce fichier, puis revient au dossier de la copie avant le script, avec `sosie executer` comme dans une séance sans IA (RStudio) ; les réglages du fichier (paquets, options) restent appliqués. Le fichier de démarrage du projet, ou celui qu'indique `R_PROFILE_USER`, est traité de la même façon.

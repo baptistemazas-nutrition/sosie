@@ -1,185 +1,275 @@
+use AppleScript version "2.7"
+use framework "Foundation"
+use framework "AppKit"
+use framework "WebKit"
+use scripting additions
+
+property fenetre : missing value
+property vue : missing value
+property aide : ""
+property taches : {}
+property quitterApres : false
+property fermeture : false
+
 on run
+	set fermeture to false
+	set quitterApres to false
+	set taches to {}
 	set aide to POSIX path of (path to resource "sosie-app.sh")
-	set versionSosie to do shell script quoted form of aide & " version"
-	if versionSosie is "absent" then
-		set r to display dialog ("sosie n'est pas encore installé sur ce Mac (ou son installation est abîmée)." & return & return & "L'installer maintenant ? Il faut une connexion Internet ; cela prend quelques minutes.") with title "Sosie" buttons {"Plus tard", "Installer"} default button "Installer" with icon caution
-		if button returned of r is "Installer" then lancer(aide, {"reparer"})
-		return
-	end if
-	set actions to {"Nouveau projet (première base de données)", "Ajouter de vraies données à un projet", "Refaire le sosie d'un projet", "Lancer un script sur les vraies données", "Vérifier les derniers résultats", "Travailler sur les vraies données, sans IA (RStudio, SPSS, Stata…)", "Ouvrir un projet dans VS Code", "Ouvrir le coffre d'un projet (vraies données)", "État et protection d'un projet", "Essayer avec des données d'exemple", "Exclure le coffre de Spotlight (à faire une fois)", "Mode d'emploi", "Réparer ou mettre à jour sosie"}
-	set choix to choose from list actions with title "Sosie" with prompt (versionSosie & " — que veux-tu faire ?") default items {item 1 of actions} OK button name "Continuer" cancel button name "Quitter"
-	if choix is false then return
-	set choixFait to item 1 of choix
-	if choixFait is item 1 of actions then
-		nouveauProjet(aide)
-	else if choixFait is item 2 of actions then
-		ajouterDonnees(aide)
-	else if choixFait is item 3 of actions then
-		set racine to choisirProjet(aide, "Refaire le sosie de quel projet ? Sosie relit les vraies données du coffre.")
-		if racine is not missing value then lancer(aide, {"creer", racine})
-	else if choixFait is item 4 of actions then
-		lancerScript(aide)
-	else if choixFait is item 5 of actions then
-		set racine to choisirProjet(aide, "Vérifier les derniers résultats de quel projet ?")
-		if racine is not missing value then lancer(aide, {"verifier", racine})
-	else if choixFait is item 6 of actions then
-		seance(aide)
-	else if choixFait is item 7 of actions then
-		set racine to choisirProjet(aide, "Ouvrir quel projet dans VS Code ?")
-		if racine is not missing value then do shell script quoted form of aide & " ouvrir-vscode " & quoted form of racine
-	else if choixFait is item 8 of actions then
-		set racine to choisirProjet(aide, "Ouvrir le coffre de quel projet ? Ne le montre jamais à une IA.")
-		if racine is not missing value then
-			do shell script quoted form of aide & " ouvrir-coffre " & quoted form of racine
-			fermerCoffreQuandFini(aide, "Le coffre du projet est ouvert dans le Finder. Ne le montre jamais à une IA.")
-		end if
-	else if choixFait is item 9 of actions then
-		set racine to choisirProjet(aide, "État de quel projet ?")
-		if racine is not missing value then lancer(aide, {"etat", racine})
-	else if choixFait is item 10 of actions then
-		set dossierParent to do shell script quoted form of aide & " dossier-projets"
-		lancer(aide, {"exemple", dossierParent})
-	else if choixFait is item 11 of actions then
-		lancer(aide, {"spotlight"})
-	else if choixFait is item 12 of actions then
-		do shell script "open " & quoted form of (POSIX path of (path to resource "mode-emploi.html"))
-	else if choixFait is item 13 of actions then
-		lancer(aide, {"reparer"})
-	end if
+	my creerFenetre()
 end run
 
-on nouveauProjet(aide)
-	set r to display dialog "Nom du nouveau projet (par exemple SEMASEARCH) :" default answer "" with title "Sosie — nouveau projet" buttons {"Annuler", "Continuer"} default button "Continuer" cancel button "Annuler"
-	set nom to do shell script quoted form of aide & " nettoyer-nom " & quoted form of (text returned of r)
-	if nom is "" then
-		display dialog "Il faut un nom de projet." with title "Sosie" buttons {"OK"} default button "OK" with icon caution
-		return
-	end if
-	set dossierParent to do shell script quoted form of aide & " dossier-projets"
-	set r to display dialog ("Le dossier de travail du projet sera créé ici :" & return & return & dossierParent & "/" & nom & return & return & "C'est ce dossier que tu ouvriras dans VS Code pour travailler avec l'IA : il ne contiendra que le sosie (données fictives), tes scripts et les résultats vérifiés. Les vraies données iront dans le coffre.") with title "Sosie — nouveau projet" buttons {"Annuler", "Autre emplacement…", "Continuer"} default button "Continuer" cancel button "Annuler"
-	if button returned of r is "Autre emplacement…" then
-		set dossierChoisi to choose folder with prompt "Dans quel dossier créer le projet « " & nom & " » ?"
-		set dossierParent to do shell script "p=" & quoted form of (POSIX path of dossierChoisi) & "; printf '%s' \"${p%/}\""
-		do shell script quoted form of aide & " memoriser-dossier " & quoted form of dossierParent
-	end if
-	set fichiers to choisirDonnees("Où sont les vraies données de « " & nom & " » ?")
-	set mode to "deplacer"
-	if (count of fichiers) > 0 then set mode to choisirMode()
-	lancer(aide, {"nouveau", nom, dossierParent, mode} & fichiers)
-end nouveauProjet
+on reopen
+	if fenetre is not missing value then fenetre's makeKeyAndOrderFront:(missing value)
+	current application's NSApp's activateIgnoringOtherApps:true
+end reopen
 
-on ajouterDonnees(aide)
-	set racine to choisirProjet(aide, "À quel projet ajouter de vraies données ?")
-	if racine is missing value then return
-	set fichiers to choisirDonnees("Quelles vraies données ajouter ?")
-	if (count of fichiers) is 0 then
-		do shell script quoted form of aide & " ouvrir-donnees " & quoted form of racine
-		with timeout of 86400 seconds
-			set r to display dialog "Le dossier des vraies données du projet est ouvert dans le Finder (c'est le coffre) : dépose-y tes fichiers, puis clique sur « Refaire le sosie ». Le coffre se refermera ensuite à clé." with title "Sosie — coffre ouvert" buttons {"Fermer le coffre", "Refaire le sosie"} default button "Refaire le sosie" with icon note
-		end timeout
-		if button returned of r is "Refaire le sosie" then
-			lancer(aide, {"creer", racine})
-		else
-			do shell script quoted form of aide & " fermer-coffre"
-		end if
-		return
-	end if
-	set mode to choisirMode()
-	lancer(aide, {"ajouter", racine, mode} & fichiers)
-end ajouterDonnees
+on creerFenetre()
+	set dossier to (POSIX path of (path to me)) & "Contents/Resources/interface/"
+	set largeur to 1120
+	set hauteur to 740
+	set fenetre to current application's NSWindow's alloc()'s initWithContentRect:{{0, 0}, {largeur, hauteur}} styleMask:32783 backing:2 defer:false
+	fenetre's setTitle:"Sosie"
+	fenetre's setTitlebarAppearsTransparent:true
+	fenetre's setTitleVisibility:1
+	fenetre's setMinSize:{900, 600}
+	fenetre's setReleasedWhenClosed:false
+	fenetre's setBackgroundColor:(current application's NSColor's colorWithSRGBRed:0.18 green:0.094 blue:0.345 alpha:1.0)
+	fenetre's setDelegate:me
+	set configuration to current application's WKWebViewConfiguration's alloc()'s init()
+	(configuration's userContentController())'s addScriptMessageHandler:me |name|:"sosie"
+	set vue to current application's WKWebView's alloc()'s initWithFrame:{{0, 0}, {largeur, hauteur}} configuration:configuration
+	vue's setAutoresizingMask:18
+	vue's setValue:false forKey:"drawsBackground"
+	(fenetre's contentView())'s addSubview:vue
+	set page to current application's NSURL's fileURLWithPath:(dossier & "index.html")
+	set racine to current application's NSURL's fileURLWithPath:dossier isDirectory:true
+	vue's loadFileURL:page allowingReadAccessToURL:racine
+	if not ((fenetre's setFrameUsingName:"Sosie") as boolean) then fenetre's |center|()
+	fenetre's setFrameAutosaveName:"Sosie"
+	fenetre's makeKeyAndOrderFront:(missing value)
+	current application's NSApp's activateIgnoringOtherApps:true
+end creerFenetre
 
-on lancerScript(aide)
-	set racine to choisirProjet(aide, "Dans quel projet est le script à lancer ?")
-	if racine is missing value then return
-	set invite to "Choisis le script à lancer sur les VRAIES données (R, Python, Quarto…) :"
+on userContentController:controleur didReceiveScriptMessage:message
+	set corps to message's body()
+	set numero to corps's objectForKey:"numero"
+	set quoi to (corps's objectForKey:"quoi") as text
+	set quitterApres to false
 	try
-		set depart to (POSIX file (racine & "/scripts")) as alias
-		set f to choose file with prompt invite default location depart
-	on error msg number n
-		if n is -128 then error number -128
-		set f to choose file with prompt invite
+		set valeur to my traiter(quoi, corps)
+		my repondre(numero, true, valeur, "")
+	on error msg
+		my repondre(numero, false, missing value, msg)
 	end try
-	lancer(aide, {"executer", racine, POSIX path of f})
-end lancerScript
+	if quitterApres then tell me to quit
+end userContentController:didReceiveScriptMessage:
 
-on seance(aide)
-	set racine to choisirProjet(aide, "Sur quel projet travailler avec les vraies données, sans IA ?")
-	if racine is missing value then return
-	set texte to "Sosie va préparer dans le coffre une copie de travail : tes scripts et les vraies données, aux mêmes noms que le sosie. Tu pourras les ouvrir avec RStudio, SPSS, Stata, jamovi, JASP… sans assistant d'IA." & return & return & "Ferme d'abord les outils d'IA (VS Code, ChatGPT…). Quand tu auras fini, reviens dans la fenêtre du Terminal et appuie sur Entrée : le coffre se refermera à clé."
-	if (do shell script quoted form of aide & " rstudio") is "oui" then
-		set r to display dialog texte with title "Sosie — vraies données, sans IA" buttons {"Annuler", "Ouvrir le dossier", "Ouvrir dans RStudio"} default button "Ouvrir dans RStudio" cancel button "Annuler" with icon note
-	else
-		set r to display dialog texte with title "Sosie — vraies données, sans IA" buttons {"Annuler", "Ouvrir le dossier"} default button "Ouvrir le dossier" cancel button "Annuler" with icon note
+on traiter(quoi, corps)
+	if quoi is "etat" then return my shell({"etat-interface"})
+	if quoi is "commande" then return my shell(my liste(corps, "liste"))
+	if quoi is "tache" then return my demarrerTache(my liste(corps, "liste"))
+	if quoi is "suivre" then return my suivreTache((corps's objectForKey:"tache") as text, (corps's objectForKey:"position") as integer)
+	if quoi is "choisir-fichiers" then return my choisirFichiers(my texte(corps, "invite"), my texte(corps, "depart"), my vrai(corps, "multiple"))
+	if quoi is "choisir-dossier" then return my choisirDossier(my texte(corps, "invite"), my texte(corps, "depart"))
+	if quoi is "terminal" then
+		my lancerTerminal(my liste(corps, "liste"), my vrai(corps, "rouvrir"))
+		set quitterApres to true
+		return ""
 	end if
-	if button returned of r is "Ouvrir dans RStudio" then
-		lancer(aide, {"seance", racine, "rstudio"})
-	else
-		lancer(aide, {"seance", racine, "dossier"})
+	if quoi is "pret" then
+		if (do shell script "test -f \"${XDG_CONFIG_HOME:-$HOME/.config}/sosie/essai-interface\" && echo oui || echo non") is "oui" then return "essai"
+		return ""
 	end if
-end seance
+	if quoi is "resultat-essai" then
+		do shell script "printf '%s\\n' " & quoted form of my texte(corps, "texte") & " > \"${XDG_CONFIG_HOME:-$HOME/.config}/sosie/essai-interface-resultat.txt\""
+		return ""
+	end if
+	error "Demande inconnue : " & quoi
+end traiter
 
-on choisirDonnees(question)
-	set r to display dialog (question & return & return & "Choisis le ou les fichiers (CSV, Excel, SAS, SPSS, Stata, Parquet, R…) ou le dossier qui les contient. Ils iront dans le coffre, que tu ne montreras jamais à l'IA.") with title "Sosie — vraies données" buttons {"Plus tard", "Un dossier…", "Des fichiers…"} default button "Des fichiers…" with icon note
-	set b to button returned of r
-	if b is "Plus tard" then return {}
-	if b is "Un dossier…" then
-		set d to choose folder with prompt "Choisis le dossier de tes vraies données :"
-		return {POSIX path of d}
+on texte(corps, cle)
+	set valeur to corps's objectForKey:cle
+	if valeur is missing value then return ""
+	return valeur as text
+end texte
+
+on vrai(corps, cle)
+	set valeur to corps's objectForKey:cle
+	if valeur is missing value then return false
+	return valeur as boolean
+end vrai
+
+on liste(corps, cle)
+	set valeur to corps's objectForKey:cle
+	if valeur is missing value then return {}
+	return valeur as list
+end liste
+
+on repondre(numero, reussi, valeur, erreur)
+	set reponse to current application's NSMutableDictionary's dictionary()
+	reponse's setObject:numero forKey:"numero"
+	reponse's setObject:reussi forKey:"ok"
+	if valeur is missing value then
+		reponse's setObject:(current application's NSNull's |null|()) forKey:"valeur"
+	else
+		reponse's setObject:valeur forKey:"valeur"
 	end if
-	set lesFichiers to choose file with prompt "Choisis le ou les fichiers de vraies données (⌘-clic pour en choisir plusieurs) :" with multiple selections allowed
+	reponse's setObject:erreur forKey:"erreur"
+	set donnees to current application's NSJSONSerialization's dataWithJSONObject:reponse options:0 |error|:(missing value)
+	set json to (current application's NSString's alloc()'s initWithData:donnees encoding:4) as text
+	vue's evaluateJavaScript:("sosieRecevoir(" & json & ")") completionHandler:(missing value)
+end repondre
+
+on shell(arguments)
+	set ligne to quoted form of aide
+	repeat with a in arguments
+		set ligne to ligne & " " & quoted form of (a as text)
+	end repeat
+	return do shell script ligne without altering line endings
+end shell
+
+on demarrerTache(arguments)
+	set dossier to do shell script "mktemp -d \"${TMPDIR:-/tmp}/sosie-tache.XXXXXX\""
+	set journal to dossier & "/journal.txt"
+	(current application's NSFileManager's defaultManager())'s createFileAtPath:journal |contents|:(missing value) attributes:(missing value)
+	set sortie to current application's NSFileHandle's fileHandleForWritingAtPath:journal
+	set tache to current application's NSTask's alloc()'s init()
+	tache's setLaunchPath:"/bin/bash"
+	tache's setArguments:({aide} & arguments)
+	set environnement to (current application's NSProcessInfo's processInfo()'s environment())'s mutableCopy()
+	environnement's setObject:"1" forKey:"SOSIE_INTERFACE"
+	tache's setEnvironment:environnement
+	tache's setCurrentDirectoryPath:(POSIX path of (path to home folder))
+	tache's setStandardOutput:sortie
+	tache's setStandardError:sortie
+	tache's setStandardInput:(current application's NSFileHandle's fileHandleWithNullDevice())
+	tache's |launch|()
+	sortie's closeFile()
+	set end of taches to {cle:dossier, tache:tache, journal:journal}
+	return dossier
+end demarrerTache
+
+on suivreTache(cle, depuis)
+	set trouve to missing value
+	repeat with t in taches
+		if (cle of t) is cle then set trouve to contents of t
+	end repeat
+	if trouve is missing value then error "Action introuvable."
+	set tache to tache of trouve
+	set fini to not ((tache's isRunning()) as boolean)
+	set lecteur to current application's NSFileHandle's fileHandleForReadingAtPath:(journal of trouve)
+	lecteur's seekToFileOffset:depuis
+	set donnees to lecteur's readDataToEndOfFile()
+	lecteur's closeFile()
+	set taille to (donnees's |length|()) as integer
+	set utile to taille
+	if (not fini) and taille > 0 then
+		set saut to (current application's NSString's stringWithString:linefeed)'s dataUsingEncoding:4
+		set dernier to donnees's rangeOfData:saut options:1 range:{location:0, |length|:taille}
+		if (location of dernier) > taille then
+			set utile to 0
+		else
+			set utile to (location of dernier) + 1
+		end if
+	end if
+	set lu to ""
+	if utile > 0 then
+		set morceau to donnees's subdataWithRange:{location:0, |length|:utile}
+		set chaine to current application's NSString's alloc()'s initWithData:morceau encoding:4
+		if chaine is missing value then set chaine to current application's NSString's alloc()'s initWithData:morceau encoding:5
+		set lu to chaine as text
+	end if
+	set code to missing value
+	if fini then set code to (tache's terminationStatus()) as integer
+	return {texte:lu, |position|:(depuis + utile), fini:fini, code:code}
+end suivreTache
+
+on tacheEnCours()
+	repeat with t in taches
+		if ((tache of t)'s isRunning()) as boolean then return true
+	end repeat
+	return false
+end tacheEnCours
+
+on emplacement(chemin)
+	if chemin is "" then return missing value
+	try
+		return (chemin as POSIX file) as alias
+	on error
+		return missing value
+	end try
+end emplacement
+
+on choisirFichiers(invite, depart, plusieurs)
+	activate
+	set depuis to my emplacement(depart)
+	try
+		if depuis is missing value then
+			set lesFichiers to choose file with prompt invite multiple selections allowed plusieurs
+		else
+			set lesFichiers to choose file with prompt invite default location depuis multiple selections allowed plusieurs
+		end if
+	on error number -128
+		return {}
+	end try
+	if class of lesFichiers is not list then set lesFichiers to {lesFichiers}
 	set chemins to {}
 	repeat with f in lesFichiers
 		set end of chemins to POSIX path of f
 	end repeat
 	return chemins
-end choisirDonnees
+end choisirFichiers
 
-on fermerCoffreQuandFini(aide, texteAvis)
-	with timeout of 86400 seconds
-		display dialog (texteAvis & return & return & "Quand tu as fini, clique sur « Fermer le coffre » : il se referme à clé et les programmes lancés avec ton compte, IA comprises, ne peuvent plus le lire.") with title "Sosie — coffre ouvert" buttons {"Fermer le coffre"} default button "Fermer le coffre" with icon caution
-	end timeout
-	do shell script quoted form of aide & " fermer-coffre"
-end fermerCoffreQuandFini
-
-on choisirMode()
-	set r to display dialog ("Sosie va DÉPLACER ces données dans le coffre : de vraies données ne doivent exister qu'à un seul endroit, jamais montré à l'IA." & return & return & "Choisis « Copier » seulement si tu dois garder l'original où il est (pense à le supprimer ensuite).") with title "Sosie — vraies données" buttons {"Annuler", "Copier", "Déplacer"} default button "Déplacer" cancel button "Annuler" with icon note
-	if button returned of r is "Copier" then return "copier"
-	return "deplacer"
-end choisirMode
-
-on choisirProjet(aide, question)
-	set lignes to paragraphs of (do shell script quoted form of aide & " lister")
-	set noms to {}
-	set chemins to {}
-	set ancien to AppleScript's text item delimiters
-	set AppleScript's text item delimiters to tab
-	repeat with l in lignes
-		set morceaux to text items of (l as text)
-		if (count of morceaux) is greater than 1 then
-			set end of noms to item 1 of morceaux
-			set end of chemins to item 2 of morceaux
+on choisirDossier(invite, depart)
+	activate
+	set depuis to my emplacement(depart)
+	try
+		if depuis is missing value then
+			set d to choose folder with prompt invite
+		else
+			set d to choose folder with prompt invite default location depuis
 		end if
-	end repeat
-	set AppleScript's text item delimiters to ancien
-	if (count of noms) is 0 then
-		display dialog "Aucun projet pour l'instant : commence par « Nouveau projet »." with title "Sosie" buttons {"OK"} default button "OK" with icon note
-		return missing value
-	end if
-	set choix to choose from list noms with title "Sosie" with prompt question default items {item 1 of noms} OK button name "Choisir" cancel button name "Annuler"
-	if choix is false then return missing value
-	repeat with i from 1 to count of noms
-		if item i of noms is (item 1 of choix) then return item i of chemins
-	end repeat
-	return missing value
-end choisirProjet
+	on error number -128
+		return ""
+	end try
+	return POSIX path of d
+end choisirDossier
 
-on lancer(aide, lesArguments)
-	set ligne to "exec " & quoted form of aide
-	repeat with a in lesArguments
+on lancerTerminal(arguments, rouvrir)
+	set ligne to "exec "
+	if rouvrir then set ligne to ligne & "env SOSIE_ROUVRIR=1 "
+	set ligne to ligne & quoted form of aide
+	repeat with a in arguments
 		set ligne to ligne & " " & quoted form of (a as text)
 	end repeat
 	set contenu to "#!/bin/bash" & linefeed & "printf '\\033]0;Sosie\\007'" & linefeed & "clear" & linefeed & ligne & linefeed
 	set dossierTmp to do shell script "mktemp -d \"${TMPDIR:-/tmp}/sosie.XXXXXX\""
 	set fichier to dossierTmp & "/Sosie.command"
 	do shell script "printf '%s' " & quoted form of contenu & " > " & quoted form of fichier & " && chmod 700 " & quoted form of fichier & " && open -a Terminal " & quoted form of fichier
-end lancer
+end lancerTerminal
+
+on windowShouldClose:expediteur
+	tell me to quit
+	return false
+end windowShouldClose:
+
+on quit
+	if fermeture then
+		continue quit
+		return
+	end if
+	if my tacheEnCours() then
+		activate
+		set r to display dialog "Une action de Sosie est en cours. Si tu quittes maintenant, elle continue sans que tu puisses la suivre." buttons {"Attendre", "Quitter quand même"} default button "Attendre" with title "Sosie" with icon caution
+		if button returned of r is "Attendre" then return
+	end if
+	set fermeture to true
+	try
+		if (do shell script quoted form of aide & " etat-coffre") is "ouvert" then do shell script quoted form of aide & " fermer-coffre"
+	end try
+	set fenetre to missing value
+	set vue to missing value
+	set taches to {}
+	continue quit
+end quit

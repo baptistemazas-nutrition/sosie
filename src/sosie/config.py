@@ -7,7 +7,7 @@ import secrets
 import stat
 import sys
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 try:
     import tomllib
@@ -185,13 +185,36 @@ def applications_mac(ligne):
     return re.findall(r"/([^/]+?)\.app/", ligne)
 
 
+def application_sosie(ligne):
+    import re
+
+    return re.match(r"/\S*/Sosie\.app/Contents/MacOS/[^/\s]+(\s|$)", ligne) is not None
+
+
+def application_sosie_windows(mots):
+    if not mots or nom_programme(mots[0]) not in ("powershell", "pwsh"):
+        return False
+    arguments = [str(m) for m in mots[1:]]
+    options = [a.casefold() for a in arguments]
+    if any(o in ("-command", "-c", "-encodedcommand", "-e", "-ec", "-requete", "-action") for o in options):
+        return False
+    for i, option in enumerate(options[:-1]):
+        if option in ("-file", "-f"):
+            script = PureWindowsPath(arguments[i + 1])
+            return (script.name.casefold() == "sosie-app.ps1" and script.parent.name.casefold() == "application"
+                    and script.parent.parent.name.casefold() == "sosie")
+    return False
+
+
 def origine_commande():
     application = False
     for ligne, mots in ancetres():
+        if sur_windows() and application_sosie_windows(mots):
+            application = True
         if sys.platform == "darwin":
+            if application_sosie(ligne):
+                application = True
             for nom_app in applications_mac(ligne):
-                if nom_app == "Sosie":
-                    application = True
                 for prefixe, nom in APPLICATIONS_EDITEURS:
                     if nom_app.startswith(prefixe):
                         return "editeur", nom

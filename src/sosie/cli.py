@@ -275,14 +275,14 @@ def cmd_projet(args):
     refuser_si_ia("projet")
     nom_brut = unicodedata.normalize("NFC", " ".join(args.nom).strip())
     if not nom_brut:
-        raise ErreurSosie("Indique un nom de projet, par exemple : sosie projet SEMASEARCH")
+        raise ErreurSosie("Indique un nom de projet, par exemple : sosie projet ETUDE_SOMMEIL")
     if nom_brut in (".", "./"):
         racine = Path.cwd().resolve()
     else:
         if "/" in nom_brut:
             raise ErreurSosie("Le nom du projet ne doit pas contenir « / » (utilise --dossier pour choisir l'emplacement).")
         if nom_brut.startswith(".") or nom_brut.startswith("~"):
-            raise ErreurSosie("Le nom du projet ne doit pas commencer par « . » ni « ~ » : choisis un nom simple, ex. SEMASEARCH.")
+            raise ErreurSosie("Le nom du projet ne doit pas commencer par « . » ni « ~ » : choisis un nom simple, ex. ETUDE_SOMMEIL.")
         racine = ((Path(args.dossier).expanduser() if args.dossier else Path.cwd()) / nom_brut).resolve()
     nom = unicodedata.normalize("NFC", racine.name)
     if racine == Path.home().resolve() or racine == Path(racine.anchor):
@@ -1473,7 +1473,7 @@ def cmd_desinstaller(args):
     return 0
 
 
-def lister_projets(coffre):
+def lister_projets(coffre, details=False):
     projets = []
     for marque in sorted(coffre.glob(f"*/{FICHIER_RACINE}")):
         try:
@@ -1481,8 +1481,50 @@ def lister_projets(coffre):
         except (OSError, UnicodeDecodeError, IndexError):
             continue
         if racine and (Path(racine) / "sosie.toml").exists():
-            projets.append((Path(racine).name, racine))
+            projets.append(decrire_projet(racine, marque.parent) if details else (Path(racine).name, racine))
     return projets
+
+
+def lire_json(chemin):
+    try:
+        contenu = json.loads(Path(chemin).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return contenu if isinstance(contenu, dict) else {}
+
+
+def decrire_projet(racine, coffre_projet):
+    from .execution import EXTENSIONS_SCRIPTS, MANIFESTE_EXECUTION
+
+    racine = Path(racine)
+    executions = coffre_projet / "executions"
+    faites = sorted(p for p in executions.iterdir() if p.is_dir() and (p / MANIFESTE_EXECUTION).exists()) \
+        if executions.is_dir() else []
+    donnees = coffre_projet / DOSSIER_DONNEES
+    scripts = racine / "scripts"
+    return {
+        "nom": racine.name,
+        "racine": str(racine),
+        "existe": racine.is_dir(),
+        "sosie_le": lire_json(racine / DOSSIER_DONNEES / MANIFESTE).get("cree_le"),
+        "derniere_execution": lire_json(faites[-1] / MANIFESTE_EXECUTION).get("debut") if faites else None,
+        "executions": len(faites),
+        "fichiers_reels": sum(1 for p in donnees.iterdir() if not p.name.startswith(".")) if donnees.is_dir() else 0,
+        "scripts": sum(1 for p in scripts.rglob("*") if p.is_file() and p.suffix.lower() in EXTENSIONS_SCRIPTS)
+        if scripts.is_dir() else 0,
+    }
+
+
+def projets_en_json(coffre):
+    resultat = {"version": __version__, "coffre": {"chemin": str(coffre), "existe": coffre.exists(), "ferme": False},
+                "projets": []}
+    if not coffre.exists():
+        return resultat
+    resultat["coffre"]["ferme"] = coffre_ferme(coffre)
+    with coffre_ouvert() as etat:
+        etat["laisser_ouvert"] = not etat["etait_ferme"]
+        resultat["projets"] = lister_projets(coffre, details=True)
+    return resultat
 
 
 def cmd_coffre(args):
@@ -1511,6 +1553,9 @@ def cmd_coffre(args):
             alerte(f"Coffre OUVERT : {coffre}. Pour le fermer à clé : sosie coffre fermer")
         return 0
     refuser_si_ia(f"coffre {action}")
+    if action == "projets" and getattr(args, "json", False):
+        print(json.dumps(projets_en_json(coffre), ensure_ascii=False))
+        return 0
     if not coffre.exists():
         raise ErreurSosie(f"{coffre} n'existe pas encore : lance « sosie configurer ».")
     if action == "ouvrir":
@@ -1627,6 +1672,7 @@ def construire_analyseur():
     c = sous.add_parser("coffre", help="ouvre ou ferme à clé le coffre des vraies données (ouvrir, fermer, etat)")
     c.add_argument("action", nargs="?", choices=["ouvrir", "fermer", "etat", "projets"], help="ouvrir, fermer ou etat (par défaut)")
     c.add_argument("--silencieux", action="store_true", help="n'affiche rien si tout va bien")
+    c.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
     c.set_defaults(fonction=cmd_coffre)
 
     c = sous.add_parser("autotest", help="vérifie sur des données d'essai que sosie fonctionne sur cet ordinateur")

@@ -153,6 +153,13 @@ verifier(not raison, "coffre d'essai dans le dossier temporaire : pas de confirm
 env_ci = dict(env, GITHUB_ACTIONS="true")
 genre, nom, raison = (lancer_via("code", CODE_ORIGINE, env_ci).split("|") + ["", "", ""])[:3]
 verifier(not raison, "intégration continue (GitHub Actions) : pas de confirmation")
+if sys.platform == "darwin":
+    appli = str(Path.home() / "Applications" / "Sosie.app" / "Contents" / "MacOS" / "applet")
+    genre, nom, raison = (lancer_via(appli, CODE_ORIGINE, env).split("|") + ["", "", ""])[:3]
+    verifier(genre == "application" and not raison, "commande venue de l'application Sosie : pas de confirmation")
+    script = "bash " + str(Path.home() / "Applications" / "Sosie.app" / "Contents" / "Resources" / "sosie-app.sh")
+    genre, nom, raison = (lancer_via(script, CODE_ORIGINE, env).split("|") + ["", "", ""])[:3]
+    verifier(genre != "application" and raison, f"script de l'application lancé hors de l'application : confirmation demandée (« {raison or 'aucune'} »)")
 
 print("5. Consignes pour toutes les IA")
 projet = TMP / "projet"

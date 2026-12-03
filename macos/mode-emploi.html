@@ -150,19 +150,19 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
 <section>
   <h2>Ta première base, pas à pas</h2>
   <ol class="etapes">
-    <li><b>Ouvre Sosie</b> (sur Mac : Dock, ou <kbd>⌘</kbd>&nbsp;<kbd>Espace</kbd> puis « Sosie » ; sur Windows : Bureau ou menu Démarrer) et choisis <span class="menu">Nouveau projet</span>.</li>
-    <li><b>Donne un nom</b> (par exemple <code>MA_COHORTE</code>) et garde l’emplacement proposé (<code>~/Recherche/projets</code> s’il existe, sinon <code>Documents/Projets sosie</code>).</li>
-    <li><b>Choisis ta base</b> (un ou plusieurs fichiers, ou un dossier), puis <span class="menu">Déplacer</span> : elle part dans le coffre et ne reste nulle part ailleurs.</li>
-    <li><b>Sosie fabrique le sosie</b> dans une fenêtre de Terminal (PowerShell sur Windows), puis ouvre le projet dans VS Code.</li>
+    <li><b>Ouvre Sosie</b> (sur Mac : Dock, ou <kbd>⌘</kbd>&nbsp;<kbd>Espace</kbd> puis « Sosie » ; sur Windows : Bureau ou menu Démarrer) et choisis <span class="menu">Nouveau projet</span>, dans la colonne de gauche.</li>
+    <li><b>Donne un nom</b> (par exemple <code>MA_COHORTE</code>) et garde l’emplacement proposé (le dossier de tes projets précédents ; au début, <code>Documents/Projets sosie</code>).</li>
+    <li><b>Choisis ta base</b> (des fichiers ou un dossier), laisse <span class="menu">Les déplacer dans le coffre</span>, puis <span class="menu">Créer le projet</span> : elle part dans le coffre et ne reste nulle part ailleurs.</li>
+    <li><b>Sosie fabrique le sosie</b> sous tes yeux, dans sa fenêtre, puis ouvre le projet dans VS Code.</li>
     <li><b>Dans ton assistant d’IA</b> (Claude Code, Copilot…), demande par exemple : « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d’analyse. » L’IA écrit et teste ses scripts sur le sosie.</li>
-    <li><b>Quand un script est prêt</b> : Sosie, puis <span class="menu">Lancer un script sur les vraies données</span>. Le script tourne sur les vraies données, dans le coffre (sur Mac, sans accès à Internet ; sur Windows, après avoir vérifié qu’il n’y fait pas appel), puis les résultats sont vérifiés.</li>
+    <li><b>Quand un script est prêt</b> : dans Sosie, sur la page du projet, <span class="menu">Lancer un script…</span>. Le script tourne sur les vraies données, dans le coffre (sur Mac, sans accès à Internet ; sur Windows, après avoir vérifié qu’il n’y fait pas appel), puis les résultats sont vérifiés.</li>
     <li><b>L’IA lit le dossier <code>resultats_verifies/</code></b>, et seulement lui. Demande-lui : « Lis resultats_verifies/ et interprète. »</li>
   </ol>
 </section>
 
 <section>
   <h2>Regarder les vraies données, sans IA</h2>
-  <p>Pour explorer toi-même les vraies données ou dérouler ton script pas à pas : ferme les outils d’IA (VS Code, ChatGPT…), puis choisis <span class="menu">Travailler sur les vraies données, sans IA (RStudio, SPSS, Stata…)</span>. Sosie prépare dans le coffre une copie de travail (tes scripts et les vraies données, aux mêmes noms que le sosie), que tu ouvres avec RStudio, SPSS, Stata, jamovi, JASP ou Python. Laisse coupé l’assistant d’IA de RStudio (<i>Tools › Global Options › Assistant › None</i>) : Sosie te prévient s’il est activé. Quand tu as fini, reviens dans la fenêtre de Sosie et appuie sur Entrée : le coffre se referme à clé.</p>
+  <p>Pour explorer toi-même les vraies données ou dérouler ton script pas à pas : ferme les outils d’IA (VS Code, ChatGPT…), puis, sur la page du projet, <span class="menu">Travailler sur les vraies données, sans IA</span> et <span class="menu">Ouvrir dans RStudio</span> (ou <span class="menu">Ouvrir le dossier</span>). Sosie prépare dans le coffre une copie de travail (tes scripts et les vraies données, aux mêmes noms que le sosie), que tu ouvres avec RStudio, SPSS, Stata, jamovi, JASP ou Python. Laisse coupé l’assistant d’IA de RStudio (<i>Tools › Global Options › Assistant › None</i>) : Sosie te prévient s’il est activé. Quand tu as fini, reviens dans Sosie et clique sur <span class="menu">J’ai fini : refermer le coffre à clé</span>.</p>
 </section>
 
 <section>
@@ -181,7 +181,7 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
   <h2>Les règles d’or</h2>
   <ul class="regles">
     <li>Les vraies données ne vivent <b>que dans le coffre</b>. Jamais dans le dossier du projet, jamais dans Téléchargements.</li>
-    <li>N’ajoute jamais le dossier <code>Coffre</code> à un outil d’IA : l’application Claude (« ajouter un dossier »), ChatGPT, Copilot, Cursor, Codex… Quand tu l’ouvres pour regarder tes données, referme-le (« Fermer le coffre »).</li>
+    <li>N’ajoute jamais le dossier <code>Coffre</code> à un outil d’IA : l’application Claude (« ajouter un dossier »), ChatGPT, Copilot, Cursor, Codex… Quand tu l’ouvres pour regarder tes données, referme-le (« Refermer le coffre à clé »).</li>
     <li>Ne copie-colle jamais une vraie valeur ou un résultat non vérifié dans une conversation.</li>
     <li>Ouvre VS Code <b>sur le dossier du projet</b> (Sosie le fait pour toi), pas sur tout <code>Recherche</code> : ce sont les consignes du projet qui guident l’IA.</li>
     <li>Les chiffres obtenus sur le sosie n’ont <b>aucun sens clinique</b> : seuls comptent ceux des vraies données, après vérification.</li>
@@ -216,13 +216,13 @@ sosie seance --rstudio             travailler sans IA sur les vraies données (R
 <section>
   <h2>Si quelque chose coince</h2>
   <ul class="regles">
-    <li><b>Le Finder (ou l’Explorateur) refuse d’ouvrir « Coffre »</b> : c’est normal, il est fermé à clé. Passe par Sosie, « Ouvrir le coffre d’un projet », puis « Fermer le coffre ». Sur Windows, si l’Explorateur propose de « Continuer », refuse.</li>
+    <li><b>Le Finder (ou l’Explorateur) refuse d’ouvrir « Coffre »</b> : c’est normal, il est fermé à clé. Passe par Sosie : « Ouvrir le coffre du projet… », en bas de la page du projet, puis « Refermer le coffre à clé ». Sur Windows, si l’Explorateur propose de « Continuer », refuse.</li>
     <li><b>Une fenêtre demande d’autoriser l’ouverture du coffre</b> : la commande vient d’un éditeur où une IA peut taper des commandes, ou d’un programme sans terminal. Autorise si c’est toi qui viens de la lancer, sinon refuse.</li>
     <li><b>Une erreur sur les vraies données</b> alors que le script marche sur le sosie : la vérification transmet le journal d’erreur à l’IA s’il ne contient rien d’identifiant. Demande-lui de lire <code>resultats_verifies/</code> et de corriger.</li>
-    <li><b>Mettre à jour</b> : Sosie, puis <span class="menu">Réparer ou mettre à jour sosie</span>, télécharge la dernière version sur GitHub (il faut Internet), réinstalle tout et refait un essai complet.</li>
+    <li><b>Mettre à jour</b> : Sosie, <span class="menu">Réglages</span>, puis <span class="menu">Réparer ou mettre à jour Sosie</span> : la dernière version est téléchargée sur GitHub (il faut Internet), tout est réinstallé et essayé, puis Sosie se rouvre.</li>
     <li><b>Claude Code est bridé dans tes autres projets</b> (écriture hors du projet, certains sites ou <code>git push</code>) : c’est le bac à sable qui protège le coffre partout. Pour le limiter aux projets Sosie : <code>sosie configurer --bac-a-sable projets</code>.</li>
   </ul>
-  <p class="alerte danger">Ne range jamais le coffre dans iCloud Drive, OneDrive, Google Drive ou Dropbox, et chiffre le disque (FileVault sur Mac, BitLocker sur Windows). Sur Mac, exclus-le une fois de Spotlight avec <span class="menu">Exclure le coffre de Spotlight (à faire une fois)</span>, qui te guide jusqu’à Recherche et confidentialité… ; si tu utilises Time Machine, chiffre le disque de sauvegarde : elle copie aussi le coffre.</p>
+  <p class="alerte danger">Ne range jamais le coffre dans iCloud Drive, OneDrive, Google Drive ou Dropbox, et chiffre le disque (FileVault sur Mac, BitLocker sur Windows). Sur Mac, exclus-le une fois de Spotlight avec <span class="menu">Réglages</span>, puis <span class="menu">Exclure le coffre de Spotlight</span>, qui te guide jusqu’à Recherche et confidentialité… ; si tu utilises Time Machine, chiffre le disque de sauvegarde : elle copie aussi le coffre.</p>
   <p>Tout le détail (formats, options, limites connues) : <a href="lisezmoi.html">mode d’emploi complet</a>.</p>
 </section>
 

@@ -9,7 +9,7 @@ compiler_app() {
   while IFS= read -r ligne || [ -n "$ligne" ]; do
     args+=(-e "$ligne")
   done < "$DEPOT/macos/Sosie.applescript"
-  osacompile -o "$APP" "${args[@]}"
+  osacompile -s -o "$APP" "${args[@]}"
 }
 
 rm -rf "$APP"
@@ -18,7 +18,7 @@ if ! compiler_app; then
   marque "application=echec"
   exit 1
 fi
-if osadecompile "$APP/Contents/Resources/Scripts/main.scpt" 2>/dev/null | grep -q "Déplacer"; then
+if osadecompile "$APP/Contents/Resources/Scripts/main.scpt" 2>/dev/null | grep -q "quand même"; then
   marque "accents=ok"
 else
   marque "accents=NON"
@@ -30,6 +30,14 @@ chmod 755 "$RES/sosie-app.sh"
 rm -f "$RES/Assets.car"
 cp "$DEPOT/macos/applet.icns" "$RES/applet.icns"
 cp "$DEPOT/macos/mode-emploi.html" "$DEPOT/macos/lisezmoi.html" "$RES/"
+mkdir -p "$RES/interface/polices"
+cp "$DEPOT/interface/index.html" "$DEPOT/interface/interface.css" "$DEPOT/interface/interface.js" "$RES/interface/"
+cp "$DEPOT"/docs/polices/*.woff2 "$RES/interface/polices/"
+if [ -f "$RES/interface/interface.js" ] && [ -f "$RES/interface/polices/eb-garamond.woff2" ]; then
+  marque "interface=ok"
+else
+  marque "interface=NON"
+fi
 mkdir -p "$RES/sosie"
 for f in installer.sh pyproject.toml contraintes.txt construction.txt LISEZMOI.md; do
   cp "$DEPOT/$f" "$RES/sosie/$f"

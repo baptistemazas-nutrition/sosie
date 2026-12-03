@@ -6,7 +6,7 @@ GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et po
 (Apple silicon avec la dernière version de macOS, Intel avec macOS 15 : installation complète et en une ligne,
 application, bac à sable) et sur un PC Windows (dernière version de Windows Server, avec Windows PowerShell 5.1 :
 installation en une ligne sans droits d'administrateur, application, verrou, détection des IA). Dernière relecture
-complète : 3 décembre 2026, version 1.4.0.
+complète : 3 décembre 2026, version 1.5.0.
 
 Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_essai.py`, `sosie autotest`).
 
@@ -65,11 +65,14 @@ Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_e
 
 | Promesse | Code | Contrôle |
 |---|---|---|
-| Chaque choix du menu lance une action qui existe | `macos/Sosie.applescript`, `macos/sosie-app.sh` | `tests/verifier_documentation.py` (toutes les actions appelées sont définies) ; installation : `application=ok` (application compilée et installée) |
+| La fenêtre de Sosie montre l'état du coffre et les projets ; chaque bouton lance une action qui existe | `interface/interface.js` ; `macos/Sosie.applescript`, `macos/sosie-app.sh` ; `windows/sosie-app.ps1` : `Interface-Fenetre` ; `src/sosie/cli.py` : `projets_en_json` | `tests/verifier_documentation.py` (libellés cités par la documentation présents dans la fenêtre, actions appelées toutes définies) ; installation : `application=ok`, `interface=ok` ; Windows : `webview2=ok` |
+| La fenêtre s'ouvre et dialogue avec Sosie ; ses actions tournent en arrière-plan, journal en direct | `macos/Sosie.applescript` (`demarrerTache`, `suivreTache`) ; `windows/sosie-app.ps1` (`Demarrer-Tache`, `Suivre-Tache`) | `tests/verifier_interface_mac.sh`, `tests/verifier_interface_windows.ps1` (auto-essai : état, action en arrière-plan, polices ; capture d'écran jointe aux résultats de GitHub Actions) |
+| Quand une séance sans IA ou un réglage laisse le coffre ouvert, un bouton le referme ; quitter Sosie le referme aussi | `macos/sosie-app.sh` : `action_seance`, `etat_coffre` ; `macos/Sosie.applescript` : `quit` ; `windows/sosie-app.ps1` : `Interface-Fenetre` | `tests/verifier_application.sh` (séance lancée depuis la fenêtre : coffre laissé ouvert, puis refermé par « fermer-coffre ») ; `tests/verifier_interface_mac.sh` (fermeture de l'application) |
+| Seule la fenêtre de Sosie elle-même dispense de confirmer l'ouverture du coffre : un script de l'application lancé par un autre programme doit être confirmé | `src/sosie/config.py` : `application_sosie`, `application_sosie_windows`, `origine_commande` | `tests/verifier_verrou.py` (sur Mac : commande venue de l'application, sans confirmation ; script de l'application lancé ailleurs, confirmation) |
 | Les actions fonctionnent de bout en bout : nouveau projet (copier ou déplacer la base), ajout de données, script sur les vraies données, vérification, état, sosie refait, données d'exemple, liste des projets | `macos/sosie-app.sh` | `tests/verifier_application.sh` (sur Mac, données fictives) |
 | Application Windows : mêmes actions que sur Mac (nouveau projet en copiant ou déplaçant la base, ajout de données, script sur les vraies données, vérification, état, sosie refait, données d'exemple, séance sans IA), coffre fermé après chacune | `windows/sosie-app.ps1` | `tests/verifier_application_windows.ps1` (syntaxe, accents lisibles par Windows PowerShell, chaque action de bout en bout) |
 | Installation en une ligne, sans alerte de sécurité ni droits d'administrateur | `macos/installer-en-ligne.sh` ; `windows/installer.ps1`, `windows/Installer Sosie.ps1` | GitHub Actions : installation en une ligne sur Mac et sur Windows (archive locale identique à celle de GitHub) |
-| « Réparer ou mettre à jour sosie » installe la dernière version : par git si le dossier d'installation est un clone, sinon en la téléchargeant sur GitHub ; sans Internet, la version installée est réparée | `macos/sosie-app.sh` : `action_reparer`, `telecharger_version` | `tests/verifier_application.sh` (téléchargement et décompression de la dernière version) ; installation complète sur Mac |
+| « Réparer ou mettre à jour Sosie » installe la dernière version : par git si le dossier d'installation est un clone, sinon en la téléchargeant sur GitHub ; sans Internet, la version installée est réparée | `macos/sosie-app.sh` : `action_reparer`, `telecharger_version` | `tests/verifier_application.sh` (téléchargement et décompression de la dernière version) ; installation complète sur Mac |
 
 ## La documentation et le site
 

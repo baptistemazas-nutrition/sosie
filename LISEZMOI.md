@@ -78,10 +78,10 @@ les téléchargements), mais ni droits d'administrateur, ni Python, ni Xcode.
 3. Si macOS demande l'accès à un dossier, clique sur **Autoriser**.
 4. Quand « Installation terminée » s'affiche, ferme la fenêtre et ouvre l'application **Sosie** (Dock, ou
    <kbd>⌘</kbd> <kbd>Espace</kbd> puis « Sosie »).
-5. Une fois pour toutes, exclus le coffre de Spotlight : Sosie → « Exclure le coffre de Spotlight (à faire une
-   fois) ». Sosie ouvre le coffre et les réglages de Spotlight : clique sur **Recherche et confidentialité…**, puis
-   `+`, choisis le dossier `Coffre` de ton dossier personnel, puis reviens appuyer sur Entrée : le coffre se referme
-   à clé (macOS refuse d'ajouter un dossier fermé à clé, d'où ce détour). Sinon, le contenu des vraies données peut
+5. Une fois pour toutes, exclus le coffre de Spotlight : Sosie → Réglages → « Exclure le coffre de Spotlight ».
+   Sosie ouvre le coffre et les réglages de Spotlight : clique sur **Recherche et confidentialité…**, puis `+`,
+   choisis le dossier `Coffre` de ton dossier personnel, puis reviens dans Sosie cliquer sur « C'est fait : refermer
+   le coffre » : le coffre se referme à clé (macOS refuse d'ajouter un dossier fermé à clé, d'où ce détour). Sinon, le contenu des vraies données peut
    entrer dans l'index de recherche du Mac.
 
 Autre façon, sans Terminal : télécharge l'archive ZIP depuis le site, décompresse-la et double-clique sur
@@ -118,15 +118,16 @@ règle Claude Code (voir « La protection » plus bas ; une sauvegarde de tes r�
 `sosie autotest`, qui vérifie sur des données d'essai que tout fonctionne. Le journal de l'installation est dans
 `~/Library/Logs/Sosie-installation.txt` (Mac) ou `%LOCALAPPDATA%\Sosie\journaux\installation.txt` (Windows).
 
-Mise à jour : Sosie → « Réparer ou mettre à jour sosie » (la dernière version est téléchargée depuis GitHub, puis
-tout est réinstallé et essayé), puis « Refaire le sosie d'un projet » pour chaque projet (le sosie est refait avec la
-nouvelle version et les consignes pour l'IA sont mises à jour).
+Mise à jour : Sosie → Réglages → « Réparer ou mettre à jour Sosie » (la dernière version est téléchargée depuis
+GitHub, puis tout est réinstallé et essayé, et Sosie se rouvre), puis « Refaire le sosie » sur la page de chaque
+projet (le sosie est refait avec la nouvelle version et les consignes pour l'IA sont mises à jour).
 Désinstallation : `sosie desinstaller` (retire les réglages ajoutés à Claude Code et rouvre le coffre, sans le
 supprimer), puis `uv tool uninstall sosie` ; sur Windows, supprime aussi les raccourcis Sosie.
 
 ## Premier essai en 5 minutes (données d'exemple)
 
-Le plus simple : Sosie → « Essayer avec des données d'exemple ». En ligne de commande (sur Windows, remplace la
+Le plus simple : Sosie → « Essayer avec des données d'exemple » (au premier lancement), ou « Données d'exemple »
+dans la colonne de gauche. En ligne de commande (sur Windows, remplace la
 dernière ligne par `code .`) :
 
 ```
@@ -152,13 +153,13 @@ Les vrais résultats (ici, ceux des données d'exemple) arrivent dans `resultats
 
 1. **Créer le projet**, dans le dossier où tu ranges tes projets de recherche :
    ```
-   cd ~/Documents/Recherche
-   sosie projet SEMASEARCH
+   cd ~/Documents
+   sosie projet ETUDE_SOMMEIL
    ```
-   Le Finder (l'Explorateur sur Windows) s'ouvre sur `~/Coffre/SEMASEARCH/donnees`. Le coffre reste ouvert le temps
+   Le Finder (l'Explorateur sur Windows) s'ouvre sur `~/Coffre/ETUDE_SOMMEIL/donnees`. Le coffre reste ouvert le temps
    d'y déposer les données ;
-   il se refermera à clé à la fin de `sosie creer`. Pour le rouvrir plus tard : `sosie coffre ouvrir` (ou Sosie →
-   « Ouvrir le coffre d'un projet »), puis `sosie coffre fermer`.
+   il se refermera à clé à la fin de `sosie creer`. Pour le rouvrir plus tard : `sosie coffre ouvrir` (ou, dans
+   Sosie, « Ouvrir le coffre du projet… » en bas de la page du projet), puis `sosie coffre fermer`.
 
 2. **Déplacer les vraies données** dans ce dossier du coffre, telles que tu les as reçues (CSV, Excel, SPSS,
    Stata, SAS, R, Parquet, JSON, SQLite… plusieurs fichiers et sous-dossiers possibles).
@@ -167,10 +168,10 @@ Les vrais résultats (ici, ceux des données d'exemple) arrivent dans `resultats
 
 3. **Fabriquer le sosie** :
    ```
-   cd SEMASEARCH
+   cd ETUDE_SOMMEIL
    sosie creer
    ```
-   Le sosie arrive dans `SEMASEARCH/donnees/`, avec `FICHE_SOSIE.md` qui décrit chaque fichier et chaque
+   Le sosie arrive dans `ETUDE_SOMMEIL/donnees/`, avec `FICHE_SOSIE.md` qui décrit chaque fichier et chaque
    colonne et donne la commande de lecture R et Python. Relance `sosie creer` chaque fois que les vraies
    données changent (`sosie etat` te prévient). Compte quelques secondes pour une cohorte de quelques milliers
    de patients, environ 2 minutes et 1,5 Go de mémoire par million de lignes.
@@ -186,8 +187,8 @@ Les vrais résultats (ici, ceux des données d'exemple) arrivent dans `resultats
    sens** (c'est voulu), seul compte le fait que le code tourne.
 
 5. **Lancer sur les vraies données** — toi, dans l'application Terminal (PowerShell sur Windows) ou le terminal de
-   VS Code (`sosie` te demande alors de confirmer dans une fenêtre), ou avec Sosie → « Lancer un script sur les vraies
-   données » :
+   VS Code (`sosie` te demande alors de confirmer dans une fenêtre), ou dans Sosie, sur la page du projet,
+   « Lancer un script… » :
    ```
    sosie executer scripts/analyse.R
    ```
@@ -241,14 +242,16 @@ Pour explorer toi-même les vraies données, ou faire tourner ton script pas à 
 qu'aucune IA ne les voie :
 
 1. Ferme les outils d'IA (VS Code, ChatGPT, Claude…).
-2. Sosie → « Travailler sur les vraies données, sans IA (RStudio, SPSS, Stata…) », ou `sosie seance --rstudio`
-   (`sosie seance --ouvrir` ouvre seulement le dossier).
+2. Dans Sosie, sur la page du projet : « Travailler sur les vraies données, sans IA », puis « Ouvrir dans
+   RStudio » ou « Ouvrir le dossier ». En ligne de commande : `sosie seance --rstudio` (`sosie seance --ouvrir`
+   ouvre seulement le dossier).
 3. Sosie prépare dans le coffre une copie de travail : tes scripts et les vraies données, aux mêmes noms que le
    sosie (`donnees/…`). Ton script s'y lance tel quel ; ce qu'il écrit dans `resultats/` reste dans le coffre. Avec
    RStudio, rien n'est enregistré dans `.RData`.
 4. Ouvre les données avec le logiciel de ton choix : R, RStudio, SPSS, Stata, jamovi, JASP, Python…
-5. Quand tu as fini, ferme ton logiciel, reviens dans la fenêtre de Sosie et appuie sur Entrée : le coffre se
-   referme à clé. Si tu fermes cette fenêtre, il se referme aussi.
+5. Quand tu as fini, ferme ton logiciel, reviens dans Sosie et clique sur « J'ai fini : refermer le coffre à
+   clé ». Si tu quittes Sosie, le coffre se referme aussi (en ligne de commande : appuie sur Entrée dans le
+   terminal).
 
 Attention, RStudio a désormais ses propres assistants d'IA : Posit Assistant, qui voit les tableaux chargés dans ta
 session, et Copilot. Laisse-les coupés (*Tools › Global Options › Assistant › None*) : Sosie te prévient s'il les
@@ -364,7 +367,7 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
   BitLocker sur Windows) ?
 - Le sosie, la fiche et les résultats agrégés vérifiés peuvent-ils être transmis à l'éditeur de l'IA (Anthropic
   pour Claude, OpenAI pour ChatGPT, Microsoft pour Copilot, Mistral AI…), et sous quel contrat (offre entreprise
-  de l'AP-HP ou de l'INSERM, ou compte personnel) ?
+  de ton établissement, ou compte personnel) ?
 - Le seuil de 11 individus convient-il pour cette étude ?
 - Pour le SNDS : aucun fichier ne doit aller vers une IA avant l'export validé par la plateforme.
 - La traçabilité des exécutions (`~/Coffre/PROJET/executions/`) est-elle suffisante pour le registre de l'étude ?
@@ -376,7 +379,7 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
   au « secret secondaire » : une case masquée qui se recalcule à partir d'un total et des autres cases.
 - Garde le coffre hors des dossiers synchronisés (iCloud Drive, OneDrive, Google Drive, Dropbox) et chiffre le
   disque (FileVault sur Mac, BitLocker ou « chiffrement de l'appareil » sur Windows).
-- Sur Mac, exclus le coffre de Spotlight : Sosie → « Exclure le coffre de Spotlight (à faire une fois) », qui te
+- Sur Mac, exclus le coffre de Spotlight : Sosie → Réglages → « Exclure le coffre de Spotlight », qui te
   guide jusqu'au bouton *Recherche et confidentialité…* (avant macOS 26 : *Siri et Spotlight › Confidentialité de
   Spotlight*). Le marqueur que `sosie` pose dans le coffre (`.metadata_never_index`) n'est plus respecté par les
   versions récentes de macOS.
@@ -422,7 +425,8 @@ Chaque commande a son aide : `sosie creer --help`.
 - **Une fenêtre demande d'autoriser l'ouverture du coffre** — la commande vient d'un éditeur où une IA peut taper des
   commandes (VS Code…) ou d'un programme sans terminal. Autorise-la si c'est toi qui viens de la lancer, sinon refuse.
 - **Le Finder (ou l'Explorateur) dit que tu n'as pas l'autorisation d'ouvrir « Coffre »** — c'est normal : il est
-  fermé à clé. Ouvre-le avec Sosie → « Ouvrir le coffre d'un projet » (ou `sosie coffre ouvrir`), puis referme-le.
+  fermé à clé. Ouvre-le avec Sosie (« Ouvrir le coffre du projet… », en bas de la page du projet) ou
+  `sosie coffre ouvrir`, puis referme-le (« Refermer le coffre à clé », ou `sosie coffre fermer`).
 - **Claude Code refuse de démarrer à cause du bac à sable** — tape `sosie configurer --bac-a-sable projets`.
 - **R ou Quarto introuvable** — installe-les ([R](https://cran.r-project.org), [Quarto](https://quarto.org)).
 - **« la ligne d'en-tête ressemble à des données personnelles »** — la première ligne utile du fichier n'est pas
@@ -481,7 +485,7 @@ résultats individuels à l'équipe soignante :
 
 ```
 sosie pseudonymiser --decaler-dates 30
-sosie reidentifier ~/Coffre/SEMASEARCH/…/fichier_avec_pseudonymes.csv
+sosie reidentifier ~/Coffre/ETUDE_SOMMEIL/…/fichier_avec_pseudonymes.csv
 ```
 
 - identifiants remplacés par des pseudonymes stables (`PS-…` ou numéro), les mêmes dans tous les fichiers et

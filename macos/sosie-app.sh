@@ -22,6 +22,9 @@ finir() {
   if [ "$COFFRE_A_FERMER" = 1 ]; then
     "$SOSIE" coffre fermer --silencieux
   fi
+  if [ -n "${SOSIE_INTERFACE:-}" ]; then
+    exit "${1:-0}"
+  fi
   echo
   printf 'Appuie sur Entrée pour fermer cette fenêtre. '
   read -r _
@@ -30,7 +33,7 @@ finir() {
 
 exiger_sosie() {
   if [ -z "$SOSIE" ] || [ ! -x "$SOSIE" ]; then
-    erreur "sosie n'est pas installé. Ouvre Sosie et choisis « Réparer ou mettre à jour sosie »."
+    erreur "sosie n'est pas installé. Ouvre Sosie, puis Réglages › « Réparer ou mettre à jour Sosie »."
     finir 1
   fi
 }
@@ -90,13 +93,76 @@ dossier_projets() {
   local d
   d="$(lire_reglage dossier_projets)"
   if [ -z "$d" ] || [ ! -d "$d" ]; then
-    if [ -d "$HOME/Recherche/projets" ]; then
-      d="$HOME/Recherche/projets"
-    else
-      d="$HOME/Documents/Projets sosie"
-    fi
+    d="$HOME/Documents/Projets sosie"
   fi
   printf '%s\n' "$d"
+}
+
+chaine_json() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\t'/\\t}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\r'/}"
+  printf '"%s"' "$s"
+}
+
+booleen() {
+  if "$@"; then echo true; else echo false; fi
+}
+
+vscode_installe() {
+  [ -d "/Applications/Visual Studio Code.app" ] || [ -d "$HOME/Applications/Visual Studio Code.app" ]
+}
+
+etat_interface() {
+  local sosie_json='{"version":"absent","coffre":{"chemin":"","existe":false,"ferme":false},"projets":[]}' memorise=false
+  if [ -n "$SOSIE" ] && [ -x "$SOSIE" ]; then
+    sosie_json="$("$SOSIE" coffre projets --json 2>/dev/null)" || sosie_json=""
+    case "$sosie_json" in
+      "{"*) ;;
+      *) sosie_json="{\"version\":$(chaine_json "$("$SOSIE" --version 2>/dev/null | sed -n 's/^sosie //p' | head -n 1)"),\"coffre\":{\"chemin\":$(chaine_json "$(coffre)"),\"existe\":$(booleen test -d "$(coffre)"),\"ferme\":false},\"projets\":[]}" ;;
+    esac
+  fi
+  if [ -n "$(lire_reglage dossier_projets)" ]; then memorise=true; fi
+  printf '{"plateforme":"mac","rstudio":%s,"vscode":%s,"dossier_projets":%s,"dossier_memorise":%s,%s\n' \
+    "$(booleen test "$(rstudio_installe)" = oui)" "$(booleen vscode_installe)" "$(chaine_json "$(dossier_projets)")" "$memorise" "${sosie_json#\{}"
+}
+
+etat_coffre() {
+  local c
+  c="$(coffre)"
+  if [ ! -d "$c" ]; then
+    echo absent
+  elif [ "$(stat -f %Lp "$c" 2>/dev/null)" = "0" ]; then
+    echo ferme
+  else
+    echo ouvert
+  fi
+}
+
+montrer() {
+  if [ -d "$1" ]; then
+    open "$1"
+  else
+    echo "Introuvable : $1" >&2
+    return 1
+  fi
+}
+
+montrer_resultats() {
+  local d="$1/resultats_verifies"
+  if [ ! -d "$d" ]; then
+    mkdir -p "$d" || return 1
+  fi
+  open "$d"
+}
+
+spotlight_ouvrir() {
+  exiger_sosie
+  "$SOSIE" coffre ouvrir --silencieux || return 1
+  open "x-apple.systempreferences:com.apple.Spotlight-Settings.extension"
 }
 
 memoriser_dossier() {
@@ -172,7 +238,7 @@ conseils_ia() {
   echo "VS Code s'ouvre sur le projet. Ouvre ton assistant d'IA (Claude Code, Copilot…) et demande-lui par exemple :"
   echo "  « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d'analyse. »"
   echo
-  echo "Quand un script tourne sur le sosie : ouvre Sosie > « Lancer un script sur les vraies données »."
+  echo "Quand un script tourne sur le sosie : dans Sosie, page du projet › « Lancer un script… »."
 }
 
 action_nouveau() {
@@ -189,7 +255,7 @@ action_nouveau() {
     open "$dest"
     titre "Dernière étape"
     echo "Dépose tes vraies données dans la fenêtre du Finder qui vient de s'ouvrir (c'est le coffre),"
-    echo "puis ouvre Sosie et choisis « Refaire le sosie d'un projet » : le coffre se refermera alors à clé."
+    echo "puis, dans Sosie, « Fabriquer le sosie » : le coffre se refermera alors à clé."
     finir 0
   fi
   titre "Rangement des vraies données dans le coffre"
@@ -250,6 +316,14 @@ action_seance() {
   local racine="$1" outil="$2" code
   cd "$racine" || finir 1
   titre "Séance sur les vraies données de « $(basename "$racine") », sans IA"
+  if [ -n "${SOSIE_INTERFACE:-}" ]; then
+    if [ "$outil" = "rstudio" ]; then
+      "$SOSIE" seance --rstudio --laisser-ouvert
+    else
+      "$SOSIE" seance --ouvrir --laisser-ouvert
+    fi
+    finir $?
+  fi
   COFFRE_A_FERMER=1
   if [ "$outil" = "rstudio" ]; then
     "$SOSIE" seance --rstudio
@@ -371,6 +445,12 @@ case "$action" in
   ouvrir-coffre) ouvrir_coffre && open "$(coffre_projet "$1")" ;;
   ouvrir-donnees) ouvrir_coffre && mkdir -p "$(coffre_projet "$1")/donnees" && open "$(coffre_projet "$1")/donnees" ;;
   fermer-coffre) { [ -n "$SOSIE" ] && [ -x "$SOSIE" ] && "$SOSIE" coffre fermer --silencieux; } || true ;;
+  etat-interface) etat_interface ;;
+  etat-coffre) etat_coffre ;;
+  montrer) montrer "$1" ;;
+  montrer-resultats) montrer_resultats "$1" ;;
+  mode-emploi) open "$RESSOURCES/mode-emploi.html" ;;
+  spotlight-ouvrir) spotlight_ouvrir ;;
   nouveau) action_nouveau "$@" ;;
   ajouter) action_ajouter "$@" ;;
   creer) action_creer "$1" ;;
