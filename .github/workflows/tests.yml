@@ -14,6 +14,10 @@ on:
         type: boolean
         default: true
 
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   linux:
     name: Installation, autotest et non-régression (Linux)
@@ -86,6 +90,17 @@ jobs:
           name: interface-${{ matrix.systeme }}
           path: ${{ runner.temp }}/interface-*.png
           if-no-files-found: ignore
+      - name: Capture de la fenêtre, en texte pour la relire à distance
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/interface-*.png; do
+            [ -f "$f" ] || continue
+            echo "::group::$(basename "$f") en base64"
+            echo "DEBUT_CAPTURE $(basename "$f")"
+            base64 -i "$f" | fold -w 4000
+            echo "FIN_CAPTURE"
+            echo "::endgroup::"
+          done
       - name: R, Quarto, R Markdown et Jupyter dans le bac à sable
         run: bash tests/verifier_documents.sh
       - name: Non-régression et cohérence de la documentation
@@ -166,6 +181,19 @@ jobs:
           name: interface-windows
           path: ${{ runner.temp }}/interface-windows.png
           if-no-files-found: ignore
+      - name: Capture de la fenêtre Windows, en texte pour la relire à distance
+        if: always()
+        shell: powershell
+        run: |
+          $f = "$env:RUNNER_TEMP\interface-windows.png"
+          if (Test-Path $f) {
+            Write-Host "::group::interface-windows.png en base64"
+            Write-Host "DEBUT_CAPTURE interface-windows.png"
+            $t = [Convert]::ToBase64String([IO.File]::ReadAllBytes($f))
+            for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) }
+            Write-Host "FIN_CAPTURE"
+            Write-Host "::endgroup::"
+          }
       - name: Verrou du coffre, IA détectées, confirmation, consignes
         env:
           PYTHONUTF8: "1"
