@@ -1,4 +1,5 @@
 import datetime as dt
+import gc
 import os
 import sqlite3
 import subprocess
@@ -11,7 +12,7 @@ import pandas as pd
 
 from .config import coffre_ferme, fermer_coffre, ouvrir_coffre
 from .fiche import rediger_fiche
-from .formats import destination_de, ecrire_fichier, environnement_r, lire_fichier, lister_fichiers, trouver_rscript
+from .formats import destination_de, ecrire_fichier, environnement_r, lire_fichier, lister_fichiers, r_chaine, trouver_rscript
 from .generation import fabriquer_sosie
 
 
@@ -51,7 +52,8 @@ def lancer():
         resultats.append((bool(condition), message))
         print(("  ✓ " if condition else "  ✗ ") + message)
 
-    with tempfile.TemporaryDirectory() as tmp:
+    dossier_essai = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    with dossier_essai as tmp:
         source = Path(tmp) / "vraies"
         cible = Path(tmp) / "sosie"
         source.mkdir()
@@ -130,7 +132,7 @@ def lancer():
             t = lire_fichier(source / "r.rds", "r.rds")
             sos, _ = fabriquer_sosie(t, 11, 1)
             ecrire_fichier(cible, sos)
-            r = subprocess.run([rscript, "--vanilla", "-e", f'x <- readRDS("{cible / "r.rds"}"); cat(class(x$groupe)[1])'],
+            r = subprocess.run([rscript, "--vanilla", "-e", f'x <- readRDS({r_chaine(cible / "r.rds")}); cat(class(x$groupe)[1])'],
                                capture_output=True, text=True, env=environnement_r())
             controle(r.stdout.strip() == "factor", "fichier R écrit avec R (facteurs conservés)")
         else:
@@ -165,6 +167,11 @@ def lancer():
             prefixe, mode, coupe = bac_a_sable_mac(projet, execution, Path(tmp))
             controle(prefixe is not None, f"isolement macOS des scripts lancés sur les vraies données ({mode})")
             controle(coupe, "Internet coupé pour ces scripts")
+        gc.collect()
+    restes = sorted(p.relative_to(dossier_essai.name).as_posix() for p in Path(dossier_essai.name).rglob("*") if p.is_file()) \
+        if Path(dossier_essai.name).exists() else []
+    if restes:
+        print(f"  · fichiers d'essai encore ouverts, non effacés : {', '.join(restes[:5])}")
     echecs = [m for ok, m in resultats if not ok]
     print()
     print("Tout fonctionne." if not echecs else f"{len(echecs)} problème(s) : copie ce message à l'IA.")

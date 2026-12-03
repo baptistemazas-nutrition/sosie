@@ -344,17 +344,18 @@ Remove-Item -Path "Env:SOSIE_REPONSE_INTERNET" -ErrorAction SilentlyContinue
 Marque ("essai_internet_signale=" + (OuiNon ($code -ne 0)))
 Noter "--- contenu de resultats_verifies"
 $verifies = @(Get-ChildItem -LiteralPath (Join-Path $Projet "resultats_verifies") -Recurse -File -ErrorAction SilentlyContinue)
-foreach ($f in $verifies) { Noter $f.FullName.Substring($Projet.Length + 1) }
+foreach ($f in $verifies) { Noter $f.FullName.Substring($f.FullName.IndexOf("resultats_verifies")) }
 foreach ($f in $verifies | Where-Object { $_.Name -in @("effectifs_par_sexe.csv", "traitements.csv") }) {
     Noter "--- $($f.Name)"
     Get-Content -LiteralPath $f.FullName -Encoding UTF8 | ForEach-Object { Noter ([string]$_) }
 }
 Marque ("essai_liste_bloquee=" + (OuiNon (-not ($verifies | Where-Object { $_.Name -eq "liste_patients.csv" }))))
 $visibles = @($verifies) + @(Get-ChildItem -LiteralPath (Join-Path $Projet "donnees") -Recurse -File -ErrorAction SilentlyContinue)
-$fuiteNoms = [bool]($visibles | Select-String -Pattern "NOMREEL" -SimpleMatch -Quiet)
-$fuiteIds = [bool]($visibles | Select-String -Pattern 'ESSAI-(00[0-9][1-9]|00[1-9]0|01[01][0-9]|0120)([^0-9]|$)' -Quiet)
-Marque ("essai_fuite_noms=" + (OuiNon $fuiteNoms "OUI" "aucune"))
-Marque ("essai_fuite_ids=" + (OuiNon $fuiteIds "OUI" "aucune"))
+$fuiteNoms = @($visibles | Select-String -Pattern "NOMREEL" -SimpleMatch)
+$fuiteIds = @($visibles | Select-String -Pattern 'ESSAI-(00[0-9][1-9]|00[1-9]0|01[01][0-9]|0120)([^0-9]|$)')
+foreach ($c in @($fuiteNoms + $fuiteIds) | Select-Object -First 5) { Noter "   trouvé dans $($c.Filename), ligne $($c.LineNumber)" }
+Marque ("essai_fuite_noms=" + (OuiNon ($fuiteNoms.Count -gt 0) "OUI" "aucune"))
+Marque ("essai_fuite_ids=" + (OuiNon ($fuiteIds.Count -gt 0) "OUI" "aucune"))
 Lancer-Programme $Sosie @("etat") | Out-Null
 Marque ("coffre_ferme_apres_essai=" + (OuiNon (-not (Listable $Coffre))))
 $claude = Get-Command "claude" -ErrorAction SilentlyContinue | Select-Object -First 1
