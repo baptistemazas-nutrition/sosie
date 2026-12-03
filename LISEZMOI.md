@@ -1,4 +1,4 @@
-# sosie — travailler avec l'IA sans lui montrer tes vraies données
+# Sosie — ton code avec l'IA, tes données sans elle
 
 ## Le principe
 
@@ -126,9 +126,12 @@ supprimer), puis `uv tool uninstall sosie` ; sur Windows, supprime aussi les rac
 
 ## Premier essai en 5 minutes (données d'exemple)
 
-Le plus simple : Sosie → « Essayer avec des données d'exemple » (au premier lancement), ou « Données d'exemple »
-dans la colonne de gauche. En ligne de commande (sur Windows, remplace la
-dernière ligne par `code .`) :
+Le plus simple : Sosie → « Essayer avec des données d'exemple » (au premier lancement), ou « Projet d'exemple »
+dans la colonne de gauche. Le projet d'exemple contient des données entièrement fictives, leur sosie et un script
+prêt à lancer, `scripts/exemple.py` : sur la page du projet, « Lancer un script… », choisis-le, et regarde Sosie
+classer chaque résultat (✅ partageable, ⚠️ petit effectif à revoir). « Voir les vrais résultats » les montre ensuite.
+
+En ligne de commande (sur Windows, remplace la dernière ligne par `code .`) :
 
 ```
 cd ~/Documents
@@ -147,9 +150,15 @@ sosie executer scripts/analyse.R
 sosie verifier
 ```
 
-Les vrais résultats (ici, ceux des données d'exemple) arrivent dans `resultats_verifies/`.
+Les résultats vérifiés arrivent dans `resultats_verifies/` ; tous les vrais résultats restent dans le coffre
+(`~/Coffre/DEMO/executions/…/resultats`).
 
 ## Au quotidien
+
+Dans l'application, chaque projet a sa page, en trois étapes : **tes vraies données, au coffre** (« Ajouter des
+données… »), **ton code, avec l'IA** (« Ouvrir dans VS Code ») et **ton code, sur les vraies données** (« Lancer un
+script… », puis « Voir les vrais résultats »). L'étape à faire est mise en avant. Les mêmes étapes, en ligne de
+commande :
 
 1. **Créer le projet**, dans le dossier où tu ranges tes projets de recherche :
    ```

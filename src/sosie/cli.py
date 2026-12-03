@@ -269,6 +269,37 @@ def contenu_suspect(dossier):
     return suspects
 
 
+SCRIPT_EXEMPLE = """import csv
+import os
+from collections import Counter, defaultdict
+
+with open("donnees/patients.csv", encoding="cp1252", newline="") as f:
+    patients = list(csv.DictReader(f, delimiter=";"))
+
+poids = defaultdict(list)
+for p in patients:
+    try:
+        poids[p["sexe"]].append(float(p["poids"].replace(",", ".")))
+    except ValueError:
+        pass
+
+os.makedirs("resultats", exist_ok=True)
+with open("resultats/poids_par_sexe.csv", "w", encoding="utf-8", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["sexe", "n", "poids_moyen"])
+    for sexe, valeurs in sorted(poids.items()):
+        w.writerow([sexe, len(valeurs), round(sum(valeurs) / len(valeurs), 1)])
+
+with open("resultats/traitements.csv", "w", encoding="utf-8", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["traitement", "n"])
+    for traitement, n in sorted(Counter(p["traitement"] for p in patients).items()):
+        w.writerow([traitement, n])
+
+print("Patients lus :", len(patients))
+"""
+
+
 def cmd_projet(args):
     from .execution import fichiers_de_donnees_du_projet
 
@@ -364,6 +395,10 @@ def cmd_projet(args):
             fabriquer_essai(donnees, np.random.default_rng())
             exemple = True
             bien("Données d'EXEMPLE fictives déposées dans le coffre (patients.csv, visites.xlsx, doses.parquet)")
+            script = racine / "scripts" / "exemple.py"
+            if not script.exists():
+                script.write_text(SCRIPT_EXEMPLE, encoding="utf-8")
+                bien("Script d'exemple : scripts/exemple.py (à lancer sur les vraies données avec sosie executer)")
     etat_coffre = getattr(args, "etat_coffre", None)
     if etat_coffre is not None and not exemple:
         etat_coffre["laisser_ouvert"] = True
@@ -1509,7 +1544,8 @@ def decrire_projet(racine, coffre_projet):
         "sosie_le": lire_json(racine / DOSSIER_DONNEES / MANIFESTE).get("cree_le"),
         "derniere_execution": lire_json(faites[-1] / MANIFESTE_EXECUTION).get("debut") if faites else None,
         "executions": len(faites),
-        "fichiers_reels": sum(1 for p in donnees.iterdir() if not p.name.startswith(".")) if donnees.is_dir() else 0,
+        "fichiers_reels": sum(1 for p in donnees.rglob("*") if p.is_file()
+                              and not any(x.startswith(".") for x in p.relative_to(donnees).parts)) if donnees.is_dir() else 0,
         "scripts": sum(1 for p in scripts.rglob("*") if p.is_file() and p.suffix.lower() in EXTENSIONS_SCRIPTS)
         if scripts.is_dir() else 0,
     }

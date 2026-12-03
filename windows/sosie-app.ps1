@@ -267,8 +267,10 @@ function Action-Nouveau($r) {
     if (-not (Importer $mode $destination $fichiers)) { Finir 1 }
     Titre "Fabrication du sosie"
     if (-not (Fabriquer $racine)) { Finir 1 }
-    Ouvrir-VSCode $racine
-    Conseils-IA
+    if (-not $env:SOSIE_INTERFACE) {
+        Ouvrir-VSCode $racine
+        Conseils-IA
+    }
     Finir 0
 }
 
@@ -362,8 +364,10 @@ function Action-Exemple($r) {
     if (-not (Creer-Projet $nom $parent -Exemple)) { Finir 1 }
     Titre "Fabrication du sosie"
     if (-not (Fabriquer (Join-Path $parent $nom))) { Finir 1 }
-    Ouvrir-VSCode (Join-Path $parent $nom)
-    Conseils-IA
+    if (-not $env:SOSIE_INTERFACE) {
+        Ouvrir-VSCode (Join-Path $parent $nom)
+        Conseils-IA
+    }
     Finir 0
 }
 
@@ -951,6 +955,16 @@ function Commande-Interface($Liste) {
             $d = Join-Path (Coffre-Projet $valeur) "donnees"
             New-Item -ItemType Directory -Force -Path $d | Out-Null
             Start-Process -FilePath "explorer.exe" -ArgumentList "`"$d`""
+        }
+        "ouvrir-resultats-reels" {
+            Exiger-Sosie-Interface
+            & $Sosie coffre ouvrir --silencieux | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Le coffre n'a pas pu être ouvert." }
+            $derniere = Get-ChildItem -LiteralPath (Join-Path (Coffre-Projet $valeur) "executions") -Directory -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+            if (-not $derniere) { throw "Aucun lancement pour l'instant." }
+            $cible = Join-Path $derniere.FullName "resultats"
+            if (-not (Test-Path -LiteralPath $cible)) { $cible = $derniere.FullName }
+            Start-Process -FilePath "explorer.exe" -ArgumentList "`"$cible`""
         }
         "ouvrir-coffre" {
             Exiger-Sosie-Interface

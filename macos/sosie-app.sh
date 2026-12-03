@@ -159,6 +159,21 @@ montrer_resultats() {
   open "$d"
 }
 
+ouvrir_resultats_reels() {
+  local d
+  ouvrir_coffre || return 1
+  d="$(find "$(coffre_projet "$1")/executions" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)"
+  if [ -z "$d" ]; then
+    echo "Aucun lancement pour l'instant." >&2
+    return 1
+  fi
+  if [ -d "$d/resultats" ]; then
+    open "$d/resultats"
+  else
+    open "$d"
+  fi
+}
+
 spotlight_ouvrir() {
   exiger_sosie
   "$SOSIE" coffre ouvrir --silencieux || return 1
@@ -262,8 +277,10 @@ action_nouveau() {
   importer "$mode" "$dest" "$@" || finir 1
   titre "Fabrication du sosie"
   fabriquer "$racine" || finir 1
-  ouvrir_vscode "$racine"
-  conseils_ia
+  if [ -z "${SOSIE_INTERFACE:-}" ]; then
+    ouvrir_vscode "$racine"
+    conseils_ia
+  fi
   finir 0
 }
 
@@ -380,8 +397,10 @@ action_exemple() {
   creer_projet "$nom" --dossier "$parent" --exemple --ne-pas-ouvrir || finir 1
   titre "Fabrication du sosie"
   fabriquer "$parent/$nom" || finir 1
-  ouvrir_vscode "$parent/$nom"
-  conseils_ia
+  if [ -z "${SOSIE_INTERFACE:-}" ]; then
+    ouvrir_vscode "$parent/$nom"
+    conseils_ia
+  fi
   finir 0
 }
 
@@ -449,6 +468,7 @@ case "$action" in
   etat-coffre) etat_coffre ;;
   montrer) montrer "$1" ;;
   montrer-resultats) montrer_resultats "$1" ;;
+  ouvrir-resultats-reels) ouvrir_resultats_reels "$1" ;;
   mode-emploi) open "$RESSOURCES/mode-emploi.html" ;;
   spotlight-ouvrir) spotlight_ouvrir ;;
   nouveau) action_nouveau "$@" ;;

@@ -30,12 +30,14 @@ jobs:
       - name: Analyse statique
         run: |
           ~/.local/bin/uv tool run pyflakes src tests outils
-          shellcheck -s bash macos/sosie-app.sh macos/construire_app.sh macos/installer-en-ligne.sh "Installer Sosie.command" "macos/Reconstruire l'application.command" tests/lancer_tests.sh tests/verifier_application.sh tests/verifier_documents.sh
+          shellcheck -s bash macos/sosie-app.sh macos/construire_app.sh macos/installer-en-ligne.sh "Installer Sosie.command" "macos/Reconstruire l'application.command" tests/lancer_tests.sh tests/verifier_application.sh tests/verifier_documents.sh tests/verifier_interface_mac.sh
           shellcheck -s sh installer.sh
       - name: R (fichiers .rds et .RData des tests)
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends r-base-core
       - name: Non-régression sur une cohorte fictive
         run: bash tests/lancer_tests.sh
+      - name: "Fenêtre de l'application : chaque bouton, sur le parcours complet (aperçu)"
+        run: ~/.local/bin/uv run --no-project --with playwright python tests/verifier_interface.py
 
   macos:
     name: Installation complète et application sur Mac (${{ matrix.systeme }})
@@ -81,7 +83,7 @@ jobs:
         run: ~/.local/share/uv/tools/sosie/bin/python tests/verifier_bac_a_sable.py
       - name: Toutes les actions de l'application, sur des données fictives
         run: bash tests/verifier_application.sh
-      - name: Fenêtre de l'application (pont, tâche en arrière-plan, polices)
+      - name: "Fenêtre de l'application : pont, polices et chaque bouton sur un parcours complet"
         run: bash tests/verifier_interface_mac.sh "$RUNNER_TEMP/interface-${{ matrix.systeme }}.png"
       - name: Capture de la fenêtre
         if: always()
@@ -169,7 +171,7 @@ jobs:
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\verifier_application_windows.ps1
           exit $LASTEXITCODE
-      - name: Fenêtre de l'application Windows (WebView2, pont, tâche en arrière-plan, polices)
+      - name: "Fenêtre de l'application Windows : WebView2, pont, polices et chaque bouton sur un parcours complet"
         shell: powershell
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\verifier_interface_windows.ps1 "$env:RUNNER_TEMP\interface-windows.png"

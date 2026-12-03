@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sosie — travailler avec l’IA sans lui montrer les vraies données</title>
-<meta name="description" content="Sosie range les vraies données de santé dans un coffre fermé à clé, fabrique un jumeau fictif pour que l’IA écrive les scripts, puis vérifie les résultats avant de les lui montrer.">
+<title>Sosie — ton code avec l’IA, tes données sans elle</title>
+<meta name="description" content="Ton code avec l’IA, tes données sans elle. Sosie range les vraies données de santé dans un coffre fermé à clé, fabrique un double fictif sur lequel l’IA écrit ton code, puis lance ce code sur les vraies données et vérifie chaque résultat.">
 <meta name="theme-color" content="#f7f4fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120c1f" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
@@ -13,12 +13,12 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://baptistemazas-nutrition.github.io/sosie/">
-<meta property="og:title" content="Sosie — travailler avec l’IA sans lui montrer les vraies données">
-<meta property="og:description" content="Un coffre fermé à clé pour les vraies données, un jumeau fictif pour l’IA, une vérification de chaque résultat. Outil local pour Mac et Windows.">
+<meta property="og:title" content="Sosie — ton code avec l’IA, tes données sans elle">
+<meta property="og:description" content="Un coffre fermé à clé pour les vraies données, un double fictif pour l’IA, ton code lancé sur les vraies données et chaque résultat vérifié. Outil local pour Mac et Windows.">
 <meta property="og:image" content="https://baptistemazas-nutrition.github.io/sosie/apercu.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies. Sosie, outil local pour Mac et Windows.">
+<meta property="og:image:alt" content="Ton code avec l’IA. Tes données sans elle. Sosie, outil local pour Mac et Windows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="polices/eb-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
@@ -145,6 +145,8 @@ header.heros h1 {
   text-wrap: balance;
 }
 header.heros h1::before { animation: dedoubler 1.1s cubic-bezier(.16, .84, .3, 1) .35s both; }
+header.heros h1.slogan { max-width: none; }
+header.heros h1.slogan::before { white-space: pre-line; }
 @keyframes dedoubler { from { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } }
 .heros-bas { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
 .chapo { font-size: clamp(1.2rem, 1.05rem + .5vw, 1.42rem); line-height: 1.5; margin: 0; max-width: 34em; color: var(--encre); }
@@ -468,10 +470,10 @@ footer.pied .mentions a { color: var(--coffre-doux); }
 
 <header class="heros">
   <div class="contenant">
-    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac et Windows, version 1.5.0</p>
-    <h1 class="double" data-double="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.">Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.</h1>
+    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac et Windows, version 1.6.0</p>
+    <h1 class="double slogan" data-double="Ton code avec l’IA.&#10;Tes données sans elle.">Ton code avec l’IA.<br>Tes données sans elle.</h1>
     <div class="heros-bas">
-      <p class="chapo">Sosie range tes vraies données dans un coffre fermé à clé, fabrique un jumeau fictif de ta base pour que l’IA écrive les scripts dessus, puis vérifie tout ce qui ressort avant de le lui montrer.</p>
+      <p class="chapo">Sosie range ta base dans un coffre fermé à clé et en fabrique un double fictif, sur lequel l’IA écrit ton code. Puis il lance ce code sur les vraies données, sur ton ordinateur, et vérifie chaque résultat avant de le lui montrer.</p>
       <div class="actions">
         <a class="bouton principal" href="#installer">Installer sur mon ordinateur</a>
         <a class="bouton second" href="#demo">Voir la démonstration</a>
@@ -491,8 +493,8 @@ footer.pied .mentions a { color: var(--coffre-doux); }
     </div>
     <ol class="cycle">
       <li><button class="etape" type="button" aria-pressed="true" aria-controls="detail-0" data-etape="0"><span class="num">1</span><span class="nom">Le coffre</span><span class="resume">Tes vraies données, fermées à clé.</span></button></li>
-      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-1" data-etape="1"><span class="num">2</span><span class="nom">Le sosie</span><span class="resume">Un jumeau fictif, sans aucune vraie personne.</span></button></li>
-      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-2" data-etape="2"><span class="num">3</span><span class="nom">L’exécution</span><span class="resume">Le script de l’IA tourne sur les vraies données.</span></button></li>
+      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-1" data-etape="1"><span class="num">2</span><span class="nom">Le sosie</span><span class="resume">Un double fictif : l’IA y écrit ton code.</span></button></li>
+      <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-2" data-etape="2"><span class="num">3</span><span class="nom">L’exécution</span><span class="resume">Ton code tourne sur les vraies données, ici.</span></button></li>
       <li><button class="etape" type="button" aria-pressed="false" aria-controls="detail-3" data-etape="3"><span class="num">4</span><span class="nom">La vérification</span><span class="resume">Seuls les résultats jugés sans risque reviennent à l’IA.</span></button></li>
     </ol>
     <div class="detail" id="detail-0" aria-live="polite">
@@ -659,8 +661,8 @@ SEMA-0107,KONATE M.,98.1</pre>
       <li><div><b>Refaire le sosie</b><p>Après un changement des vraies données ou une mise à jour de Sosie.</p></div><div class="commande"><code>sosie creer</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Lancer un script sur les vraies données</b><p>Le script écrit par l’IA, une fois qu’il tourne sur le sosie. Sur Mac, Internet lui est coupé ; sur Windows, Sosie vérifie avant qu’il n’y fait pas appel.</p></div><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Vérifier les résultats</b><p>Copie dans <code>resultats_verifies/</code> ce qui peut être montré à l’IA.</p></div><div class="commande"><code>sosie verifier</code><button class="copier" type="button">Copier</button></div></li>
-      <li><div><b>État et protection</b><p>Coffre fermé ou non, sosie, dernières exécutions, protection.</p></div><div class="commande"><code>sosie etat</code><button class="copier" type="button">Copier</button></div></li>
-      <li><div><b>Regarder tes vraies données</b><p>Ouvre le coffre pour y déposer ou regarder des fichiers.</p></div><div class="commande"><code>sosie coffre ouvrir</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Vérifier la protection</b><p>Coffre fermé ou non, sosie, dernières exécutions, protection.</p></div><div class="commande"><code>sosie etat</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Regarder tes vraies données</b><p>Ouvre le coffre pour y déposer ou regarder des fichiers, dont tes vrais résultats (<code>executions/</code>).</p></div><div class="commande"><code>sosie coffre ouvrir</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Travailler sans IA sur les vraies données</b><p>Copie de travail dans le coffre, à ouvrir avec RStudio, SPSS, Stata, jamovi ou JASP ; refermée à clé quand tu as fini.</p></div><div class="commande"><code>sosie seance --rstudio</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Refermer le coffre à clé</b><p>Sosie le fait seul après chaque action ; à faire si tu l’as ouvert toi-même.</p></div><div class="commande"><code>sosie coffre fermer</code><button class="copier" type="button">Copier</button></div></li>
     </ul>

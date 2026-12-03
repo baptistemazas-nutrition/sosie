@@ -53,7 +53,8 @@ body { margin: 0; padding: 40px; background: transparent; display: flex; flex-di
 .cycle.sombre span.texte { color: #b8acd9; }
 
 .apercu { width: 1280px; height: 640px; background: #1d1036; color: #f4effd; padding: 76px 84px 64px; display: flex; flex-direction: column; justify-content: space-between; }
-.apercu h1 { margin: 0; font: 800 86px/1 "EB Garamond", serif; letter-spacing: -.02em; max-width: 1040px; }
+.apercu h1 { margin: 0; font: 800 96px/1 "EB Garamond", serif; letter-spacing: -.02em; max-width: 1040px; }
+.apercu h1.double::before { white-space: pre-line; }
 .apercu .pied { display: flex; align-items: center; gap: 22px; }
 .apercu .pied svg { width: 84px; height: 84px; flex: none; margin-left: -6px; }
 .apercu .pied b { font: 800 44px/1 "EB Garamond", serif; display: block; }
@@ -98,7 +99,7 @@ body { margin: 0; padding: 40px; background: transparent; display: flex; flex-di
   <svg viewBox="0 0 1024 1024"><use href="#symbole"/></svg>
   <div>
     <div class="marque double" data-double="Sosie">Sosie</div>
-    <p>Travailler avec l’IA sur des bases de données de santé, sans jamais lui montrer les vraies.</p>
+    <p>Ton code avec l’IA. Tes données sans elle.</p>
   </div>
 </div>
 
@@ -106,33 +107,33 @@ body { margin: 0; padding: 40px; background: transparent; display: flex; flex-di
   <svg viewBox="0 0 1024 1024"><use href="#symbole"/></svg>
   <div>
     <div class="marque double" data-double="Sosie">Sosie</div>
-    <p>Travailler avec l’IA sur des bases de données de santé, sans jamais lui montrer les vraies.</p>
+    <p>Ton code avec l’IA. Tes données sans elle.</p>
   </div>
 </div>
 
 <div class="cadre cycle clair" id="cycle-clair">
   <ol>
-    <li><span class="num">1</span><b>Le coffre</b><span class="texte">Tes vraies données, fermées à clé sur ton Mac.</span></li>
-    <li><span class="num">2</span><b>Le sosie</b><span class="texte">Un jumeau fictif : l’IA écrit et teste le script dessus.</span></li>
-    <li><span class="num">3</span><b>L’exécution</b><span class="texte">Tu lances ce script sur les vraies données.</span></li>
+    <li><span class="num">1</span><b>Le coffre</b><span class="texte">Tes vraies données, fermées à clé sur ton ordinateur.</span></li>
+    <li><span class="num">2</span><b>Le sosie</b><span class="texte">Un double fictif : l’IA y écrit et teste ton code.</span></li>
+    <li><span class="num">3</span><b>L’exécution</b><span class="texte">Ton code tourne sur les vraies données, ici.</span></li>
     <li><span class="num">4</span><b>La vérification</b><span class="texte">Seuls les résultats jugés sans risque reviennent à l’IA.</span></li>
   </ol>
 </div>
 
 <div class="cadre cycle sombre" id="cycle-sombre">
   <ol>
-    <li><span class="num">1</span><b>Le coffre</b><span class="texte">Tes vraies données, fermées à clé sur ton Mac.</span></li>
-    <li><span class="num">2</span><b>Le sosie</b><span class="texte">Un jumeau fictif : l’IA écrit et teste le script dessus.</span></li>
-    <li><span class="num">3</span><b>L’exécution</b><span class="texte">Tu lances ce script sur les vraies données.</span></li>
+    <li><span class="num">1</span><b>Le coffre</b><span class="texte">Tes vraies données, fermées à clé sur ton ordinateur.</span></li>
+    <li><span class="num">2</span><b>Le sosie</b><span class="texte">Un double fictif : l’IA y écrit et teste ton code.</span></li>
+    <li><span class="num">3</span><b>L’exécution</b><span class="texte">Ton code tourne sur les vraies données, ici.</span></li>
     <li><span class="num">4</span><b>La vérification</b><span class="texte">Seuls les résultats jugés sans risque reviennent à l’IA.</span></li>
   </ol>
 </div>
 
 <div class="cadre apercu sombre" id="apercu">
-  <h1 class="double" data-double="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.">Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.</h1>
+  <h1 class="double" data-double="Ton code avec l’IA.&#10;Tes données sans elle.">Ton code avec l’IA.<br>Tes données sans elle.</h1>
   <div class="pied">
     <svg viewBox="0 0 1024 1024"><use href="#symbole"/></svg>
-    <div><b>Sosie</b><span>Outil local pour Mac</span></div>
+    <div><b>Sosie</b><span>Outil local pour Mac et Windows</span></div>
     <span class="adresse">baptistemazas-nutrition.github.io/sosie</span>
   </div>
 </div>

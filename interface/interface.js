@@ -7,54 +7,106 @@
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const nomFichier = (chemin) => String(chemin || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop();
   const parent = (chemin) => String(chemin || "").replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "");
+  const sansExtension = (nom) => String(nom || "").replace(/\.[^.]+$/, "");
+  const PROMPT_DEPART = "Lis donnees/FICHE_SOSIE.md et propose-moi un plan d’analyse.";
 
-  const etat = { donnees: null, vue: "chargement", projet: null, tache: null, formulaire: null, info: null, erreur: null };
+  const etat = { donnees: null, vue: "chargement", projet: null, tache: null, formulaire: null, info: null, erreur: null, occupe: 0, derniereErreur: null, essayees: new Set() };
+  const Essai = { actif: false, fichiers: [], dossiers: [] };
 
   const Demo = (() => {
     const params = new URLSearchParams(location.search);
     const variante = params.get("demo") || "";
+    const maintenant = () => new Date().toISOString().slice(0, 19);
     const ilYa = (h) => new Date(Date.now() - h * 3600e3).toISOString().slice(0, 19);
+    const base = "/Users/camille/Documents/Projets sosie";
+    const projet = (nom, champs) => Object.assign({ nom, racine: `${base}/${nom}`, existe: true, sosie_le: null, derniere_execution: null, executions: 0, fichiers_reels: 0, scripts: 0 }, champs);
     const donnees = {
-      plateforme: "mac",
-      version: "1.5.0",
+      plateforme: params.get("plateforme") || "mac",
+      version: "1.6.0",
       rstudio: true,
       vscode: true,
-      dossier_projets: "/Users/camille/Documents/Projets sosie",
+      dossier_projets: base,
       dossier_memorise: true,
       coffre: { chemin: "/Users/camille/Coffre", existe: true, ferme: variante !== "ouvert" },
       projets: variante === "vide" ? [] : [
-        { nom: "COHORTE_SOMMEIL", racine: "/Users/camille/Documents/Projets sosie/COHORTE_SOMMEIL", existe: true, sosie_le: ilYa(3), derniere_execution: ilYa(1.2), executions: 6, fichiers_reels: 3, scripts: 4 },
-        { nom: "ETUDE_HBA1C", racine: "/Users/camille/Documents/Projets sosie/ETUDE_HBA1C", existe: true, sosie_le: ilYa(80), derniere_execution: null, executions: 0, fichiers_reels: 1, scripts: 1 },
-        { nom: "EXEMPLE_SOSIE", racine: "/Users/camille/Documents/Projets sosie/EXEMPLE_SOSIE", existe: true, sosie_le: ilYa(400), derniere_execution: ilYa(390), executions: 1, fichiers_reels: 3, scripts: 1 },
+        projet("COHORTE_SOMMEIL", { sosie_le: ilYa(3), derniere_execution: ilYa(1.2), executions: 6, fichiers_reels: 3, scripts: 4 }),
+        projet("ETUDE_HBA1C", { sosie_le: ilYa(80), fichiers_reels: 2 }),
+        projet("EXEMPLE_SOSIE", { sosie_le: ilYa(400), derniere_execution: ilYa(390), executions: 1, fichiers_reels: 3, scripts: 1 }),
       ],
     };
+    const gras = (t) => `\u001b[1m${t}\u001b[0m`;
+    const ok = (t) => `\u001b[32m✓\u001b[0m ${t}`;
+    const verification = [gras("Vérification avant de montrer quoi que ce soit à l’IA"), "", "Vérification de 2026-12-03_14h02-11_exemple", "  ✅  resultats/poids_par_sexe.csv — partageable", "  ⚠️  resultats/traitements.csv — à revoir avant de partager : petits effectifs (1 case sous 11)", "       → Regroupe les petites catégories, ou masque les effectifs sous 11.", "", ok("1 fichier(s) partageable(s) copié(s) pour l’IA dans : resultats_verifies/2026-12-03_14h02-11_exemple")];
+    const sosie = [gras("Fabrication du sosie"), "  patients.csv : 120 lignes × 8 colonnes", "  visites.xlsx [Visites] : 371 lignes × 5 colonnes", ok("Sosie prêt")];
     const journaux = {
-      creer: ["\u001b[1mFabrication du sosie de « COHORTE_SOMMEIL »\u001b[0m", "", "▶ Lecture des vraies données (dans le coffre)", "  patients.csv : 412 lignes, 14 colonnes", "  visites.xlsx [Visites] : 1 387 lignes, 9 colonnes", "  doses.parquet : 412 lignes, 2 colonnes", "▶ Fabrication du sosie (graine 7)", "\u001b[32m✓\u001b[0m Identifiants remplacés, liens entre fichiers conservés", "\u001b[32m✓\u001b[0m Dates déplacées, ordre des visites conservé", "\u001b[33m⚠\u001b[0m  2 modalités rares regroupées en MODALITE_RARE (commentaire, centre)", "\u001b[32m✓\u001b[0m Sosie écrit dans donnees/ avec FICHE_SOSIE.md", "\u001b[32m✓\u001b[0m Coffre fermé à clé"],
-      executer: ["\u001b[1mExécution de scripts/analyse.R sur les VRAIES données\u001b[0m", "", "▶ Exécution sur les VRAIES données, dans le coffre :", "  /Users/camille/Coffre/COHORTE_SOMMEIL/executions/2026-12-03_14h02-11_analyse", "  Internet est coupé pour le script : aucune connexion hors de ton Mac.", "", "▶ /usr/local/bin/Rscript scripts/analyse.R", "Patients lus : 412", "", "Exécution terminée", "\u001b[32m✓\u001b[0m 3 fichier(s) produit(s) (vraies données, restent dans le coffre)", "", "\u001b[1mVérification avant de montrer quoi que ce soit à l’IA\u001b[0m", "", "Vérification de 2026-12-03_14h02-11_analyse", "  ✅  resultats/tableau1.csv — partageable", "  ⚠️  resultats/effectifs_par_centre.csv — à relire : petits effectifs (3 cases sous 11)", "  ⛔  resultats/liste_patients.csv — bloqué : identifiants des vraies données", "", "\u001b[32m✓\u001b[0m 1 fichier(s) partageable(s) copié(s) pour l’IA dans resultats_verifies/"],
+      exemple: [gras("Projet d’exemple (données entièrement fictives)"), ok("Données d’EXEMPLE fictives déposées dans le coffre (patients.csv, visites.xlsx, doses.parquet)"), ok("Script d’exemple : scripts/exemple.py"), ...sosie],
+      nouveau: [gras("Nouveau projet"), gras("Rangement des vraies données dans le coffre"), ok("Copié dans le coffre"), ...sosie],
+      ajouter: [gras("Ajout de vraies données"), ok("Copié dans le coffre"), ...sosie],
+      creer: sosie,
+      executer: [gras("Exécution de scripts/exemple.py sur les VRAIES données"), "▶ Exécution sur les VRAIES données, dans le coffre", "  Internet est coupé pour le script : aucune connexion hors de ton ordinateur.", "Patients lus : 120", "", ok("2 fichier(s) produit(s) (vraies données, restent dans le coffre)"), "", ...verification],
+      verifier: [gras("Vérification des derniers résultats"), ...verification.slice(2)],
+      etat: [gras("Coffre"), ok("Fermé à clé"), gras("Projet"), ok("Sosie à jour"), ok("Protection de l’IA active")],
+      seance: [gras("Séance sur les vraies données, sans IA"), ok("Copie de travail prête dans le coffre")],
+      version: ["sosie 1.6.0"],
     };
-    let taches = {};
+    const taches = {};
     let compteur = 0;
+    const trouver = (racine) => donnees.projets.find((p) => p.racine === racine);
+    function appliquer(liste) {
+      const [action, ...reste] = liste;
+      if (action === "exemple") {
+        donnees.projets = donnees.projets.filter((p) => p.nom !== "EXEMPLE_SOSIE");
+        donnees.projets.push(projet("EXEMPLE_SOSIE", { racine: `${reste[0] || base}/EXEMPLE_SOSIE`, sosie_le: maintenant(), fichiers_reels: 3, scripts: 1 }));
+        donnees.coffre.ferme = true;
+      }
+      if (action === "nouveau") {
+        const [nom, dossier, , ...fichiers] = reste;
+        donnees.projets.push(projet(nom, { racine: `${dossier}/${nom}`, fichiers_reels: fichiers.length, sosie_le: fichiers.length ? maintenant() : null }));
+        donnees.coffre.ferme = fichiers.length > 0;
+      }
+      const p = trouver(reste[0]);
+      if (action === "ajouter" && p) Object.assign(p, { fichiers_reels: p.fichiers_reels + reste.length - 2, sosie_le: maintenant() });
+      if (action === "creer" && p) p.sosie_le = maintenant();
+      if (action === "executer" && p) Object.assign(p, { executions: p.executions + 1, derniere_execution: maintenant() });
+      if (["ajouter", "creer"].includes(action)) donnees.coffre.ferme = true;
+      if (action === "seance") donnees.coffre.ferme = false;
+    }
     function appeler(quoi, p) {
-      return pause(quoi === "etat" ? 420 : 160).then(() => {
+      return pause(quoi === "etat" ? 300 : 60).then(() => {
         if (quoi === "etat") return JSON.stringify(donnees);
-        if (quoi === "choisir-fichiers") return /script/.test(p.invite) ? ["/Users/camille/Documents/Projets sosie/COHORTE_SOMMEIL/scripts/analyse.R"] : ["/Users/camille/Téléchargements/patients.csv", "/Users/camille/Téléchargements/visites.xlsx"];
+        if (quoi === "pret") return params.has("essai") ? "essai" : "";
+        if (quoi === "resultat-essai") {
+          window.sosieResultatEssai = p.texte;
+          return "";
+        }
+        if (quoi === "choisir-fichiers") return /script/.test(p.invite) ? [`${p.depart || base}/analyse.R`] : [`/Users/camille/Téléchargements/patients.csv`, `/Users/camille/Téléchargements/visites.xlsx`];
         if (quoi === "choisir-dossier") return "/Users/camille/Documents/Recherche";
         if (quoi === "commande") {
-          if (p.liste[0] === "fermer-coffre") donnees.coffre.ferme = true;
-          if (["ouvrir-coffre", "ouvrir-donnees", "spotlight-ouvrir"].includes(p.liste[0])) donnees.coffre.ferme = false;
+          const [c, valeur] = p.liste;
+          if (c === "fermer-coffre") donnees.coffre.ferme = true;
+          if (["ouvrir-coffre", "ouvrir-donnees", "spotlight-ouvrir"].includes(c)) donnees.coffre.ferme = false;
+          if (c === "ouvrir-resultats-reels") {
+            const pr = trouver(valeur);
+            if (!pr || !pr.executions) throw new Error("Aucun lancement pour l’instant.");
+            donnees.coffre.ferme = false;
+          }
+          if (c === "memoriser-dossier") Object.assign(donnees, { dossier_projets: valeur, dossier_memorise: true });
           return "";
         }
         if (quoi === "tache") {
           const id = "t" + (++compteur);
-          const lignes = journaux[p.liste[0]] || journaux.creer;
-          taches[id] = { lignes, i: 0 };
+          taches[id] = { liste: p.liste, lignes: journaux[p.liste[0]] || journaux.creer, i: 0 };
           return id;
         }
         if (quoi === "suivre") {
           const t = taches[p.tache];
-          const lot = t.lignes.slice(t.i, t.i + 2);
+          const lot = t.lignes.slice(t.i, t.i + 1);
           t.i += lot.length;
           const fini = t.i >= t.lignes.length;
+          if (fini && !t.applique) {
+            t.applique = true;
+            appliquer(t.liste);
+          }
           return { texte: lot.map((l) => l + "\n").join(""), position: t.i, fini, code: fini ? 0 : null };
         }
         return "";
@@ -95,14 +147,20 @@
 
   const surWindows = () => etat.donnees && etat.donnees.plateforme === "windows";
   const explorateur = () => (surWindows() ? "l’Explorateur" : "le Finder");
+  const Explorateur = () => (surWindows() ? "L’Explorateur" : "Le Finder");
+  const sep = () => (surWindows() ? "\\" : "/");
+  const horsLigne = () => (surWindows() ? "sur ton ordinateur" : "Internet coupé");
   const commande = (...liste) => pont.appeler("commande", { liste });
+  const boutonCode = (classe) => (etat.donnees && etat.donnees.vscode === false
+    ? `<button class="${classe}" type="button" data-action="vscode">${icone("dossier")}Ouvrir le dossier du projet</button>`
+    : `<button class="${classe}" type="button" data-action="vscode">${icone("code")}Ouvrir dans VS Code</button>`);
 
   const jour = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
   const jourAnnee = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   function quand(iso) {
-    if (!iso) return null;
+    if (!iso) return "";
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return null;
+    if (Number.isNaN(d.getTime())) return "";
     const minuit = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const maintenant = new Date();
     const ecart = Math.round((minuit(maintenant) - minuit(d)) / 864e5);
@@ -118,6 +176,17 @@
   };
   const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
   const nettoyerNom = (t) => String(t || "").trim().replace(/\s+/g, "_").replace(/[/:\\]/g, "-").replace(/^[.~]+/, "");
+
+  function soignerTypographie(racine) {
+    const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest("code, .journal, .chemin, .valeur, .elements, .carte-coffre span, .verdicts .fichier, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
+      const t = n.nodeValue;
+      const s = t.replace(/ ([;!?])/g, " $1").replace(/ :/g, " :").replace(/« /g, "« ").replace(/ »/g, " »");
+      if (s !== t) n.nodeValue = s;
+    }
+  }
 
   async function rafraichir(choisirSiBesoin = true) {
     try {
@@ -143,6 +212,16 @@
     return [...projets].sort((a, b) => date(b) - date(a))[0];
   }
 
+  const projetNomme = (nom) => ((etat.donnees && etat.donnees.projets) || []).find((p) => p.nom === nom) || null;
+
+  function statutProjet(p) {
+    if (!p.existe) return "dossier introuvable";
+    if (!p.fichiers_reels) return "données à ajouter";
+    if (!p.sosie_le) return "sosie à fabriquer";
+    if (!p.executions) return "prêt pour l’IA";
+    return `lancé ${quand(p.derniere_execution)}`.trim();
+  }
+
   function dessinerCoffre() {
     const d = etat.donnees;
     const zone = $("#etat-coffre");
@@ -153,23 +232,27 @@
       return;
     }
     const c = d.coffre || {};
+    let carte;
     if (!c.existe) {
-      zone.innerHTML = `<div class="carte-coffre">${icone("cadenas")}<strong>Coffre à créer</strong><span>il le sera au premier projet</span></div>`;
+      carte = `<div class="carte-coffre">${icone("cadenas")}<strong>Coffre à créer</strong><span>il le sera au premier projet</span></div>`;
     } else if (c.ferme) {
-      zone.innerHTML = `<div class="carte-coffre">${icone("cadenas")}<strong>Coffre fermé à clé</strong><span title="${html(c.chemin)}">${html(abreger(c.chemin))}</span></div>`;
+      carte = `<div class="carte-coffre">${icone("cadenas")}<strong>Coffre fermé à clé</strong><span title="${html(c.chemin)}">${html(abreger(c.chemin))}</span></div>`;
     } else {
-      zone.innerHTML = `<div class="carte-coffre ouvert">${icone("cadenas-ouvert")}<strong>Coffre ouvert</strong><span title="${html(c.chemin)}">${html(abreger(c.chemin))}</span><button class="refermer" type="button" data-action="refermer">Refermer à clé</button></div>`;
+      carte = `<div class="carte-coffre ouvert">${icone("cadenas-ouvert")}<strong>Coffre ouvert</strong><span title="${html(c.chemin)}">${html(abreger(c.chemin))}</span><button class="refermer" type="button" data-action="refermer">Refermer à clé</button></div>`;
     }
+    const t = etat.tache;
+    const bandeau = t && !t.fini && etat.vue !== "action"
+      ? `<button class="tache-cours" type="button" data-action="voir-tache"><span class="rouage"></span><span>${html(t.titre)}</span></button>`
+      : "";
+    zone.innerHTML = carte + bandeau;
     const projets = d.projets || [];
-    if (!projets.length) {
-      liste.innerHTML = `<li><p class="vide">Aucun projet pour l’instant.</p></li>`;
-      return;
-    }
-    liste.innerHTML = projets.map((p) => {
-      const choisi = p.racine === etat.projet && etat.vue === "projet";
-      const detail = !p.existe ? "dossier introuvable" : p.sosie_le ? `sosie ${quand(p.sosie_le)}` : "sosie à fabriquer";
-      return `<li><button type="button" data-action="projet" data-racine="${html(p.racine)}" aria-current="${choisi}"><span class="nom">${html(p.nom)}</span><span class="detail">${html(detail)}</span></button></li>`;
-    }).join("");
+    liste.innerHTML = projets.length
+      ? projets.map((p) => {
+        const choisi = p.racine === etat.projet && etat.vue === "projet";
+        return `<li><button type="button" data-action="projet" data-racine="${html(p.racine)}" aria-current="${choisi}"><span class="nom">${html(p.nom)}</span><span class="detail">${html(statutProjet(p))}</span></button></li>`;
+      }).join("")
+      : `<li><p class="vide">Aucun projet pour l’instant.</p></li>`;
+    soignerTypographie($("aside.coffre"));
   }
 
   function abreger(chemin) {
@@ -185,9 +268,11 @@
 
   function afficher(vue) {
     etat.vue = vue;
+    document.body.dataset.vue = vue;
     dessinerCoffre();
     const rendus = { chargement: vueChargement, accueil: vueAccueil, absent: vueAbsent, projet: vueProjet, nouveau: vueNouveau, ajouter: vueAjouter, action: vueAction, reglages: vueReglages, info: vueInfo };
     contenu.innerHTML = (rendus[vue] || vueAccueil)();
+    soignerTypographie(contenu);
     contenu.scrollTop = 0;
     const focus = contenu.querySelector("[autofocus]");
     if (focus) focus.focus();
@@ -201,20 +286,20 @@
   function vueAbsent() {
     return `<section class="page accueil">
       <h1 class="titre-page">Sosie n’est pas encore installé ici.</h1>
-      <p class="sous-titre">L’installation télécharge Python et les bibliothèques de Sosie (quelques minutes, une connexion Internet suffit), puis vérifie que tout marche sur des données fictives.</p>
+      <p class="sous-titre">L’installation télécharge ce qu’il faut (quelques minutes, une connexion Internet suffit), puis vérifie que tout marche sur des données fictives.</p>
       <div class="rangee"><button class="bouton principal grand" type="button" data-action="reparer">Installer Sosie</button></div>
       ${etat.erreur ? `<div class="probleme"><p>${html(etat.erreur)}</p></div>` : ""}
     </section>`;
   }
 
   function vueAccueil() {
+    const slogan = "Ton code avec l’IA.\nTes données sans elle.";
     return `<section class="page accueil">
-      <h1 class="titre-page">Travaille avec l’IA, sans jamais lui montrer les vraies données.</h1>
-      <p class="sous-titre">Sosie garde tes bases dans un coffre et donne à l’IA un double fictif, de même forme, pour écrire les scripts. Les résultats sont vérifiés avant de lui être montrés.</p>
+      <h1 class="titre-page slogan double" data-double="${html(slogan)}">${html(slogan)}</h1>
       <ol class="triptyque">
-        <li class="volet volet-coffre">${icone("cadenas")}<strong>Le coffre</strong><span>Tes vraies données, fermées à clé : ni l’IA ni aucun autre programme ne les lit par erreur.</span></li>
-        <li class="volet volet-sosie">${icone("double")}<strong>Le sosie</strong><span>Leur double fictif : mêmes fichiers, mêmes colonnes, aucune vraie valeur. L’IA écrit tes scripts dessus.</span></li>
-        <li class="volet volet-tampon">${icone("tampon")}<strong>La vérification</strong><span>Les scripts tournent sur les vraies données, Internet coupé ; chaque résultat est contrôlé avant d’être montré.</span></li>
+        <li class="volet volet-coffre"><span class="numero-volet">1</span>${icone("cadenas")}<strong>Tes vraies données, au coffre</strong><span>Fermé à clé : ni l’IA ni aucun autre programme ne les lit.</span></li>
+        <li class="volet volet-sosie"><span class="numero-volet">2</span>${icone("double")}<strong>Ton code, avec l’IA</strong><span>Elle l’écrit sur le sosie : un double fictif, mêmes colonnes, aucune vraie valeur.</span></li>
+        <li class="volet volet-tampon"><span class="numero-volet">3</span>${icone("tampon")}<strong>Ton code, sur les vraies données</strong><span>Sosie le lance ici, ${horsLigne()}, et vérifie chaque résultat.</span></li>
       </ol>
       <div class="rangee">
         <button class="bouton principal grand" type="button" data-action="nouveau">${icone("plus")}Créer mon premier projet</button>
@@ -222,6 +307,10 @@
       </div>
       <p class="note">${icone("bouclier")}Sosie fonctionne entièrement sur cet ordinateur.</p>
     </section>`;
+  }
+
+  function constat(nom, texte, attention = false) {
+    return `<span class="constat${attention ? " attention" : ""}">${icone(attention ? "revoir" : nom)}${html(texte)}</span>`;
   }
 
   function vueProjet() {
@@ -235,24 +324,31 @@
         <div class="probleme"><p>Le dossier de ce projet est introuvable : il a peut-être été déplacé ou renommé. Ses vraies données sont toujours dans le coffre.</p></div>
       </section>`;
     }
-    const sosie = p.sosie_le
-      ? `<span class="constat">${icone("double")}Fabriqué ${html(quand(p.sosie_le))}</span>`
-      : `<span class="constat attention">${icone("revoir")}Pas encore fabriqué</span>`;
-    const reelles = p.fichiers_reels
-      ? `<span class="constat">${icone("cadenas")}${html(pluriel(p.fichiers_reels, "fichier ou dossier", "fichiers ou dossiers"))} au coffre</span>`
-      : `<span class="constat attention">${icone("revoir")}Aucune vraie donnée pour l’instant</span>`;
-    const scripts = p.scripts
-      ? `<span class="constat">${icone("code")}${html(pluriel(p.scripts, "script", "scripts"))} dans scripts/</span>`
-      : `<span class="constat">${icone("code")}Pas encore de script</span>`;
-    const execution = p.derniere_execution
-      ? `<span class="constat">${icone("tampon")}Dernière exécution ${html(quand(p.derniere_execution))}</span>`
-      : `<span class="constat">${icone("tampon")}Aucune exécution pour l’instant</span>`;
-    const rstudio = !!d.rstudio;
-    const suivante = !p.fichiers_reels ? 1 : !p.sosie_le ? 2 : !p.executions ? 3 : 4;
+    const donneesOk = p.fichiers_reels > 0;
+    const sosieOk = donneesOk && !!p.sosie_le;
+    const scriptsOk = p.scripts > 0;
+    const lance = p.executions > 0;
+    const suivante = !sosieOk ? 1 : !scriptsOk ? 2 : 3;
     const numero = (n) => n < suivante
       ? `<span class="numero fait" title="Fait">${icone("ok")}</span>`
       : `<span class="numero${n === suivante ? " suivante" : ""}">${n}</span>`;
     const bouton = (n, action, texte, extra = "") => `<button class="bouton${n === suivante ? " principal" : ""}" type="button" data-action="${action}"${extra}>${texte}</button>`;
+    const quantite = pluriel(p.fichiers_reels, "fichier", "fichiers") + " au coffre";
+    const etat1 = !donneesOk
+      ? constat("", "Aucune donnée pour l’instant", true)
+      : !sosieOk
+        ? constat("cadenas", quantite) + constat("", "Sosie pas encore fabriqué", true)
+        : constat("cadenas", quantite) + constat("double", `Sosie fabriqué ${quand(p.sosie_le)}`);
+    const actions1 = !donneesOk
+      ? bouton(1, "ajouter", "Ajouter des données…")
+      : !sosieOk
+        ? bouton(1, "creer", "Fabriquer le sosie") + `<button class="bouton" type="button" data-action="ajouter">Ajouter des données…</button>`
+        : `<button class="bouton" type="button" data-action="ajouter">Ajouter des données…</button><button class="bouton discret" type="button" data-action="creer">Refaire le sosie</button>`;
+    const astuce = sosieOk && !scriptsOk
+      ? `<p class="astuce">Pour commencer, demande à l’IA : <span class="citation">« ${html(PROMPT_DEPART)} »</span><button class="lien" type="button" data-action="copier" data-texte="${html(PROMPT_DEPART)}">Copier</button></p>`
+      : "";
+    const etat2 = scriptsOk ? constat("code", `${pluriel(p.scripts, "script", "scripts")} dans scripts/`) : constat("code", "Pas encore de script");
+    const etat3 = lance ? constat("tampon", `Dernier lancement ${quand(p.derniere_execution)}`) : constat("tampon", "Pas encore lancé");
     return `<section class="page">
       <div class="entete">
         <div>
@@ -260,43 +356,39 @@
           <button class="chemin" type="button" data-action="montrer" data-chemin="${html(p.racine)}" title="Afficher dans ${explorateur()}">${icone("dossier")}<span>${html(abreger(p.racine))}</span></button>
         </div>
       </div>
-      <ol class="parcours" aria-label="Le parcours de tes données">
+      <ol class="parcours" aria-label="Les étapes du projet">
         <li class="etape">
           ${numero(1)}
-          <div><h3>Les vraies données</h3><p>Rangées dans le coffre, fermé à clé dès que Sosie a fini de s’en servir.</p>${reelles}</div>
-          <div class="actions">${bouton(1, "ajouter", "Ajouter des données…")}</div>
+          <div><h3>Tes vraies données, au coffre</h3><p>Fermé à clé dès que Sosie a fini de s’en servir.</p><div class="constats">${etat1}</div></div>
+          <div class="actions">${actions1}</div>
         </li>
         <li class="etape">
           ${numero(2)}
-          <div><h3>Le sosie</h3><p>Leur double fictif, dans <code>donnees/</code> : c’est lui que l’IA lit.</p>${sosie}</div>
-          <div class="actions">${bouton(2, "creer", p.sosie_le ? "Refaire le sosie" : "Fabriquer le sosie", p.fichiers_reels ? "" : " disabled")}</div>
+          <div><h3>Ton code, avec l’IA</h3><p>Elle lit le sosie dans <code>donnees/</code> et écrit tes scripts dans <code>scripts/</code>.</p><div class="constats">${etat2}</div>${astuce}</div>
+          <div class="actions">${boutonCode(suivante === 2 ? "bouton principal" : "bouton")}</div>
         </li>
         <li class="etape">
           ${numero(3)}
-          <div><h3>Les scripts</h3><p>Écris-les avec l’IA dans VS Code, en les essayant sur le sosie.</p>${scripts}</div>
-          <div class="actions">${bouton(3, "vscode", `${icone("code")}Ouvrir dans VS Code`)}</div>
-        </li>
-        <li class="etape">
-          ${numero(4)}
-          <div><h3>Les vrais résultats</h3><p>Lance un script sur les vraies données : Sosie vérifie chaque résultat avant que tu le montres à l’IA.</p>${execution}</div>
+          <div><h3>Ton code, sur les vraies données</h3><p>Sosie lance ton script ici, ${horsLigne()}, puis vérifie chaque résultat.</p><div class="constats">${etat3}</div></div>
           <div class="actions">
-            ${bouton(4, "executer", "Lancer un script…", p.sosie_le ? "" : " disabled")}
-            <button class="bouton" type="button" data-action="verifier"${p.executions ? "" : " disabled"}>Revérifier les résultats</button>
+            ${bouton(3, "executer", "Lancer un script…", sosieOk ? "" : " disabled")}
+            ${lance ? `<button class="bouton" type="button" data-action="vrais-resultats">Voir les vrais résultats</button>` : ""}
           </div>
         </li>
       </ol>
       <div class="sans-ia">
         ${icone("sans-ia")}
         <h3>Travailler sur les vraies données, sans IA</h3>
-        <p>Une copie de travail dans le coffre, à ouvrir avec RStudio, SPSS, Stata, jamovi ou JASP. Ferme d’abord les outils d’IA.</p>
+        <p>Une copie de tes données et de tes scripts, à ouvrir dans RStudio ou ton logiciel (SPSS, Stata…). Ferme d’abord tes outils d’IA.</p>
         <div class="rangee">
-          ${rstudio ? `<button class="bouton" type="button" data-action="seance" data-outil="rstudio">Ouvrir dans RStudio</button>` : ""}
-          <button class="bouton" type="button" data-action="seance" data-outil="dossier">Ouvrir le dossier</button>
+          ${d.rstudio ? `<button class="bouton" type="button" data-action="seance" data-outil="rstudio"${donneesOk ? "" : " disabled"}>Ouvrir dans RStudio</button>` : ""}
+          <button class="bouton" type="button" data-action="seance" data-outil="dossier"${donneesOk ? "" : " disabled"}>Ouvrir le dossier</button>
         </div>
       </div>
       <div class="pied-projet">
-        <button class="bouton discret" type="button" data-action="etat-projet">${icone("bouclier")}État et protection du projet</button>
-        <button class="bouton discret" type="button" data-action="resultats">${icone("ok")}Résultats vérifiés</button>
+        <button class="bouton discret" type="button" data-action="resultats"${lance ? "" : " disabled"}>${icone("ok")}Résultats pour l’IA</button>
+        <button class="bouton discret" type="button" data-action="verifier"${lance ? "" : " disabled"}>${icone("tampon")}Revérifier les résultats</button>
+        <button class="bouton discret" type="button" data-action="etat-projet">${icone("bouclier")}Vérifier la protection</button>
         <button class="bouton discret" type="button" data-action="ouvrir-coffre">${icone("cadenas-ouvert")}Ouvrir le coffre du projet…</button>
       </div>
     </section>`;
@@ -307,54 +399,58 @@
     let dossier = d.dossier_projets || "";
     const projets = d.projets || [];
     if (!d.dossier_memorise && projets.length) dossier = parent(plusRecent(projets).racine) || dossier;
-    return { nom: "", dossier, elements: [], genre: null, mode: "deplacer" };
+    return { nom: "", nomAuto: false, dossier, elements: [], genre: null, mode: "deplacer" };
   }
 
   function blocDonnees(f, titre, aide, contexte) {
-    const choix = f.genre === "plus-tard"
-      ? `<p class="aide">Tu les déposeras toi-même dans le coffre : ${explorateur()} s’ouvrira sur le bon dossier.</p>`
-      : f.elements.length
-        ? `<ul class="elements">${f.elements.map((e) => `<li title="${html(e)}">${icone(f.genre === "dossier" ? "dossier" : "fichier")}<span>${html(nomFichier(e))}</span></li>`).join("")}</ul>`
-        : "";
+    const choisis = f.elements.length
+      ? `<ul class="elements">${f.elements.map((e) => `<li title="${html(e)}">${icone(f.genre === "dossier" ? "dossier" : "fichier")}<span>${html(nomFichier(e))}</span></li>`).join("")}</ul>`
+      : "";
     const modes = f.elements.length ? `
-      <div class="modes" role="group" aria-label="Déplacer ou copier">
-        <button class="mode" type="button" data-action="mode" data-mode="deplacer" aria-pressed="${f.mode === "deplacer"}"><strong>Les déplacer dans le coffre</strong><span>Recommandé : de vraies données ne doivent exister qu’à un seul endroit.</span></button>
-        <button class="mode" type="button" data-action="mode" data-mode="copier" aria-pressed="${f.mode === "copier"}"><strong>Les copier</strong><span>L’original reste où il est : pense à le supprimer ensuite.</span></button>
+      <div class="modes" role="radiogroup" aria-label="Déplacer ou copier">
+        <button class="mode" type="button" role="radio" data-action="mode" data-mode="deplacer" aria-checked="${f.mode === "deplacer"}"><strong>Les déplacer au coffre</strong><span>Recommandé : une seule copie, protégée.</span></button>
+        <button class="mode" type="button" role="radio" data-action="mode" data-mode="copier" aria-checked="${f.mode === "copier"}"><strong>Les copier</strong><span>L’original reste où il est : supprime-le ensuite.</span></button>
       </div>` : "";
     return `<div class="champ">
       <span class="etiquette">${titre}</span>
       <p class="aide">${aide}</p>
       <div class="segments">
-        <button class="bouton" type="button" data-action="choisir-fichiers">${icone("fichier")}Des fichiers…</button>
+        <button class="bouton${f.elements.length ? "" : " principal"}" type="button" data-action="choisir-fichiers">${icone("fichier")}Des fichiers…</button>
         <button class="bouton" type="button" data-action="choisir-dossier-donnees">${icone("dossier")}Un dossier…</button>
-        ${contexte === "nouveau" ? `<button class="bouton discret" type="button" data-action="plus-tard"${f.genre === "plus-tard" ? " aria-pressed=\"true\"" : ""}>Plus tard</button>` : `<button class="bouton discret" type="button" data-action="deposer">Les déposer moi-même…</button>`}
+        ${contexte === "ajouter" ? `<button class="bouton discret" type="button" data-action="deposer">Les déposer moi-même…</button>` : ""}
       </div>
-      ${choix}${modes}
+      ${choisis}${modes}
     </div>`;
+  }
+
+  function cheminProjet(f) {
+    const propre = nettoyerNom(f.nom);
+    return abreger(f.dossier) + (propre ? sep() + propre : "");
   }
 
   function vueNouveau() {
     const f = etat.formulaire || (etat.formulaire = formulaireVide());
     const propre = nettoyerNom(f.nom);
-    const pret = propre && f.dossier && (f.elements.length || f.genre === "plus-tard");
     return `<section class="page">
       <h1 class="titre-page">Nouveau projet</h1>
-      <p class="sous-titre">Un projet, c’est un dossier de travail pour l’IA, avec le sosie, et sa part du coffre pour les vraies données.</p>
+      <p class="sous-titre">Choisis tes vraies données : Sosie les range au coffre et fabrique leur sosie.</p>
       <div class="formulaire">
+        ${blocDonnees(f, "Tes vraies données", "CSV, Excel, SAS, SPSS, Stata, Parquet, R…", "nouveau")}
         <div class="champ">
           <label for="nom-projet">Nom du projet</label>
-          <input class="saisie" id="nom-projet" type="text" spellcheck="false" autocomplete="off" placeholder="ETUDE_SOMMEIL" value="${html(f.nom)}" autofocus>
+          <input class="saisie" id="nom-projet" type="text" spellcheck="false" autocomplete="off" placeholder="ETUDE_SOMMEIL" value="${html(f.nom)}">
           <p class="apercu-nom" id="apercu-nom">${propre && propre !== f.nom.trim() ? `Le dossier s’appellera <code>${html(propre)}</code>` : ""}</p>
         </div>
         <div class="champ">
-          <span class="etiquette">Emplacement</span>
-          <p class="aide">Le dossier que tu ouvriras dans VS Code. Il ne contiendra que le sosie, tes scripts et les résultats vérifiés.</p>
-          <div class="ligne-choix"><span class="valeur" title="${html(f.dossier)}">${html(abreger(f.dossier))}${propre ? html((surWindows() ? "\\" : "/") + propre) : ""}</span><button class="bouton" type="button" data-action="changer-dossier">Changer…</button></div>
+          <span class="etiquette">Dossier du projet</span>
+          <p class="aide">Celui que tu ouvriras avec l’IA. Il ne contiendra jamais tes vraies données.</p>
+          <div class="ligne-choix"><span class="valeur" title="${html(f.dossier)}">${html(cheminProjet(f))}</span><button class="bouton" type="button" data-action="changer-dossier">Changer…</button></div>
         </div>
-        ${blocDonnees(f, "Ses vraies données", "CSV, Excel, SAS, SPSS, Stata, Parquet, R… Elles iront dans le coffre, que tu ne montreras jamais à l’IA.", "nouveau")}
         <div class="validation">
+          <button class="bouton discret" type="button" data-action="creer-sans-donnees"${propre ? "" : " disabled"}>Créer sans données pour l’instant</button>
+          <span class="espace"></span>
           <button class="bouton discret grand" type="button" data-action="annuler">Annuler</button>
-          <button class="bouton principal grand" type="button" data-action="creer-projet"${pret ? "" : " disabled"}>Créer le projet</button>
+          <button class="bouton principal grand" type="button" data-action="creer-projet"${propre && f.dossier && f.elements.length ? "" : " disabled"}>Créer le projet</button>
         </div>
       </div>
     </section>`;
@@ -365,12 +461,12 @@
     const f = etat.formulaire || (etat.formulaire = { elements: [], genre: null, mode: "deplacer" });
     return `<section class="page">
       <h1 class="titre-page">Ajouter des données</h1>
-      <p class="sous-titre">Au projet ${html(p ? p.nom : "")}. Sosie les range dans le coffre, puis refait le sosie pour que l’IA voie la nouvelle structure.</p>
+      <p class="sous-titre">À ${html(p ? p.nom : "")}. Sosie les range au coffre, puis refait le sosie.</p>
       <div class="formulaire">
-        ${blocDonnees(f, "Les vraies données à ajouter", "Une version plus récente d’un fichier remplace l’ancienne, qui reste archivée dans le coffre.", "ajouter")}
+        ${blocDonnees(f, "Les nouvelles données", "Un fichier du même nom remplace l’ancien, gardé en archive au coffre.", "ajouter")}
         <div class="validation">
           <button class="bouton discret grand" type="button" data-action="retour-projet">Annuler</button>
-          <button class="bouton principal grand" type="button" data-action="ajouter-donnees"${f.elements.length ? "" : " disabled"}>Ajouter et refaire le sosie</button>
+          <button class="bouton principal grand" type="button" data-action="ajouter-donnees"${f.elements.length ? "" : " disabled"}>Ajouter</button>
         </div>
       </div>
     </section>`;
@@ -379,13 +475,14 @@
   function vueAction() {
     const t = etat.tache;
     if (!t) return vueAccueil();
+    const ouvert = t.journalOuvert ?? (t.fini && (t.code !== 0 || t.genre === "etat"));
     return `<section class="page">
       <div class="action-entete">
         <div><h1 class="titre-page">${html(t.titre)}</h1>${t.sousTitre ? `<p class="sous-titre">${html(t.sousTitre)}</p>` : ""}</div>
         <span id="pastille">${pastille(t)}</span>
       </div>
-      <div class="journal" id="journal" role="log" aria-live="polite"></div>
       <div id="suite">${suite(t)}</div>
+      <details class="detail" id="detail"${ouvert ? " open" : ""}><summary>Détail technique</summary><div class="journal" id="journal" role="log" aria-live="polite"></div></details>
     </section>`;
   }
 
@@ -395,29 +492,61 @@
     return `<span class="pastille echec">${icone("bloque")}Échec</span>`;
   }
 
+  const RE_VERDICT = /^\s*(✅|⚠️?|⛔|👁)\s+(.+?)\s+—\s+(.+)$/u;
+  function verdicts(texte) {
+    const liste = [];
+    for (const brute of nettoyerSortie(texte || "").split("\n")) {
+      const m = brute.replace(/\u001b\[[0-9;]*m/g, "").match(RE_VERDICT);
+      if (!m) continue;
+      const statut = m[1].startsWith("✅") ? "ok" : m[1].startsWith("⛔") ? "bloque" : "revoir";
+      liste.push({ statut, fichier: m[2], raison: m[3] });
+    }
+    return liste;
+  }
+
+  function listeVerdicts(t) {
+    const v = verdicts(t.texte);
+    if (!v.length) return "";
+    return `<ul class="verdicts">${v.map((x) => `<li class="v-${x.statut}">${icone(x.statut === "ok" ? "ok" : x.statut === "bloque" ? "bloque" : "revoir")}<span class="fichier">${html(x.fichier)}</span><span class="raison">${html(x.raison)}</span></li>`).join("")}</ul>`;
+  }
+
+  function carte(classe, titre, texte, boutons, extra = "") {
+    return `<div class="suite${classe ? " " + classe : ""}"><h3>${titre}</h3>${extra}${texte ? `<p>${texte}</p>` : ""}<div class="rangee">${boutons}</div></div>`;
+  }
+
   function suite(t) {
-    if (!t.fini) return "";
-    const fermer = `<button class="bouton discret" type="button" data-action="retour-projet">Revenir au projet</button>`;
+    if (!t.fini) return `<div class="progression"><span class="rouage"></span><strong id="etape-courante">${html(t.etape || "Démarrage…")}</strong></div>`;
+    const retour = `<button class="bouton discret" type="button" data-action="retour-projet">Revenir au projet</button>`;
+    const code = (principal) => boutonCode(principal ? "bouton principal" : "bouton");
     const coffreOuvert = etat.donnees && etat.donnees.coffre && etat.donnees.coffre.existe && !etat.donnees.coffre.ferme;
     if (t.code !== 0) {
-      return `<div class="suite"><h3>L’action s’est arrêtée</h3><p>Le journal ci-dessus dit pourquoi et quoi faire. Pour corriger un script avec l’IA sans lui montrer les données, demande-lui de lire le journal copié dans <code>resultats_verifies/</code>.</p><div class="rangee"><button class="bouton" type="button" data-action="vscode">Ouvrir dans VS Code</button>${t.genre === "reparer" ? "" : fermer}</div></div>`;
+      const aide = t.genre === "executer"
+        ? "Le détail technique ci-dessous dit pourquoi. L’IA peut lire le journal du script, sans aucune donnée, dans <code>resultats_verifies/</code> : demande-lui de le corriger."
+        : "Le détail technique ci-dessous dit pourquoi et quoi faire.";
+      return carte("echec", "Ça n’a pas marché", aide, (t.genre === "executer" ? code(true) : "") + retour);
     }
-    if (t.genre === "seance" && coffreOuvert) {
-      return `<div class="suite coffre-ouvert"><h3>Le coffre reste ouvert pendant ta séance</h3><p>La copie de travail est prête${t.outil === "rstudio" ? " et RStudio s’ouvre dessus" : ` : ${explorateur()} s’ouvre dessus`}. Tant que le coffre est ouvert, les programmes lancés avec ton compte peuvent lire les vraies données : garde les outils d’IA fermés.</p><div class="rangee"><button class="bouton ambre" type="button" data-action="refermer">J’ai fini : refermer le coffre à clé</button></div></div>`;
+    if (t.genre === "seance") {
+      if (!coffreOuvert) return carte("", "Séance terminée", "Le coffre est refermé à clé.", retour);
+      return carte("coffre-ouvert", "Le coffre reste ouvert pendant que tu travailles", `${t.outil === "rstudio" ? "RStudio s’ouvre" : `${Explorateur()} s’ouvre`} sur une copie de travail. Garde tes outils d’IA fermés jusqu’à la fin.`, `<button class="bouton ambre" type="button" data-action="refermer">J’ai fini : refermer le coffre à clé</button>`);
     }
-    if (t.genre === "nouveau-sans-donnees" && coffreOuvert) {
-      return `<div class="suite coffre-ouvert"><h3>Dépose tes vraies données dans le coffre</h3><p>${surWindows() ? "L’Explorateur" : "Le Finder"} s’est ouvert sur le dossier des vraies données du projet, dans le coffre. Glisse-y tes fichiers, puis fabrique le sosie : le coffre se refermera à clé.</p><div class="rangee"><button class="bouton principal" type="button" data-action="creer">Fabriquer le sosie</button><button class="bouton" type="button" data-action="refermer">Refermer le coffre</button></div></div>`;
+    if (t.genre === "nouveau-sans-donnees") {
+      if (!coffreOuvert) return carte("", "Projet créé", "Ajoute tes vraies données depuis la page du projet.", retour);
+      return carte("coffre-ouvert", "Dépose tes vraies données dans le coffre", `${Explorateur()} s’est ouvert sur le coffre du projet. Glisses-y tes fichiers, puis fabrique le sosie.`, `<button class="bouton principal" type="button" data-action="creer">Fabriquer le sosie</button><button class="bouton" type="button" data-action="refermer">Refermer le coffre</button>`);
     }
     if (t.genre === "executer" || t.genre === "verifier") {
-      return `<div class="suite"><h3>Résultats vérifiés</h3><p>Seuls les fichiers marqués ✅ ont été copiés dans <code>resultats_verifies/</code>, où l’IA peut les lire. Les autres restent dans le coffre.</p><div class="rangee"><button class="bouton principal" type="button" data-action="resultats">Ouvrir les résultats vérifiés</button><button class="bouton" type="button" data-action="vscode">Ouvrir dans VS Code</button>${fermer}</div></div>`;
+      return carte("", t.genre === "executer" ? "Ton script a tourné sur les vraies données" : "Résultats revérifiés",
+        "Les fichiers ✅ sont copiés pour l’IA dans <code>resultats_verifies/</code>. Les autres restent au coffre, visibles par toi seul.",
+        `<button class="bouton principal" type="button" data-action="vrais-resultats">Voir les vrais résultats</button><button class="bouton" type="button" data-action="resultats">Résultats pour l’IA</button>${retour}`,
+        listeVerdicts(t));
     }
     if (t.genre === "creer" || t.genre === "ajouter" || t.genre === "nouveau") {
-      return `<div class="suite"><h3>Le sosie est prêt</h3><p>Ouvre le projet dans VS Code et demande par exemple à ton assistant d’IA : « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d’analyse. »</p><div class="rangee"><button class="bouton principal" type="button" data-action="vscode">Ouvrir dans VS Code</button>${fermer}</div></div>`;
+      return carte("", "Le sosie est prêt", "L’IA peut maintenant écrire ton code dessus.", code(true) + retour);
     }
     if (t.genre === "exemple") {
-      return `<div class="suite"><h3>Le projet d’exemple est prêt</h3><p>Ses données sont entièrement fictives : essaie tout, sans risque.</p><div class="rangee"><button class="bouton principal" type="button" data-action="vscode">Ouvrir dans VS Code</button>${fermer}</div></div>`;
+      return carte("", "Le projet d’exemple est prêt", "Des données fictives au coffre, leur sosie et un script d’exemple : essaie « Lancer un script… ».", `<button class="bouton principal" type="button" data-action="retour-projet">Voir le projet</button>${code(false)}`);
     }
-    return `<div class="suite"><div class="rangee">${fermer}</div></div>`;
+    if (t.genre === "etat") return carte("", "Vérification terminée", "Le détail est juste en dessous.", retour);
+    return carte("", "Terminé", "", retour);
   }
 
   function vueReglages() {
@@ -427,9 +556,9 @@
       <h1 class="titre-page">Réglages</h1>
       <p class="sous-titre">Sosie ${html(d.version || "")}, sur cet ordinateur.</p>
       <ul class="reglages">
-        <li><div><strong>Réparer ou mettre à jour Sosie</strong><span>Télécharge la dernière version et vérifie l’installation sur des données fictives, dans une fenêtre ${surWindows() ? "à part" : "du Terminal"}. Sosie se rouvre à la fin.</span></div><button class="bouton" type="button" data-action="reparer">Mettre à jour</button></li>
+        <li><div><strong>Réparer ou mettre à jour Sosie</strong><span>Télécharge la dernière version et vérifie tout sur des données fictives${surWindows() ? "" : ", dans le Terminal"}. Sosie se rouvre ensuite.</span></div><button class="bouton" type="button" data-action="reparer">Mettre à jour</button></li>
         ${surWindows() ? "" : `<li><div><strong>Exclure le coffre de Spotlight</strong><span>À faire une fois : la recherche de macOS ne répertorie plus les noms de tes fichiers de vraies données.</span></div><button class="bouton" type="button" data-action="spotlight">Exclure…</button></li>`}
-        <li><div><strong>Emplacement des nouveaux projets</strong><span><code>${html(d.dossier_projets || "")}</code></span></div><button class="bouton" type="button" data-action="changer-dossier-defaut">Changer…</button></li>
+        <li><div><strong>Dossier des nouveaux projets</strong><span><code>${html(d.dossier_projets || "")}</code></span></div><button class="bouton" type="button" data-action="changer-dossier-defaut">Changer…</button></li>
         <li><div><strong>Le coffre</strong><span><code>${html(c.chemin || "")}</code></span></div></li>
         <li><div><strong>Mode d’emploi</strong><span>Le guide complet, pas à pas.</span></div><button class="bouton" type="button" data-action="mode-emploi">Ouvrir</button></li>
       </ul>
@@ -459,6 +588,15 @@
 
   function nettoyerSortie(texte) {
     return texte.replace(/\u001b\][^\u0007]*\u0007/g, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  }
+
+  function etapeCourante(texte) {
+    let derniere = "";
+    for (const l of nettoyerSortie(texte).split("\n")) {
+      const [classe, propre] = classeLigne(l);
+      if (classe === "titre" && propre.trim()) derniere = propre.trim();
+    }
+    return derniere;
   }
 
   function ajouterJournal(texte) {
@@ -495,7 +633,12 @@
     const p = $("#pastille");
     if (p) p.innerHTML = pastille(t);
     const s = $("#suite");
-    if (s) s.innerHTML = suite(t);
+    if (s) {
+      s.innerHTML = suite(t);
+      soignerTypographie(s);
+    }
+    const detail = $("#detail");
+    if (detail && t.fini && t.journalOuvert === undefined && (t.code !== 0 || t.genre === "etat")) detail.open = true;
   }
 
   async function lancerTache({ titre, sousTitre, liste, genre, outil }) {
@@ -503,7 +646,7 @@
       afficher("action");
       return;
     }
-    const t = { titre, sousTitre, liste, genre, outil, texte: "", position: 0, fini: false, code: null };
+    const t = { titre, sousTitre, liste, genre, outil, texte: "", etape: "", position: 0, fini: false, code: null };
     etat.tache = t;
     afficher("action");
     try {
@@ -528,14 +671,19 @@
       }
       if (r && r.texte) {
         t.texte += r.texte;
-        if (etat.tache === t && etat.vue === "action") ajouterJournal(r.texte);
+        t.etape = etapeCourante(t.texte) || t.etape;
+        if (etat.tache === t && etat.vue === "action") {
+          ajouterJournal(r.texte);
+          const e = $("#etape-courante");
+          if (e && t.etape) e.textContent = t.etape;
+        }
       }
       if (r) t.position = r.position;
       if (r && r.fini) {
         t.fini = true;
         t.code = Number(r.code);
       } else {
-        await pause(300);
+        await pause(Demo.actif ? 120 : 300);
       }
     }
     await rafraichir(false);
@@ -543,11 +691,13 @@
   }
 
   async function choisirFichiers(invite, depart, multiple = true) {
+    if (Essai.actif) return Essai.fichiers.shift() || [];
     const r = await pont.appeler("choisir-fichiers", { invite, multiple, depart: depart || "" });
     return Array.isArray(r) ? r.filter(Boolean) : [];
   }
 
   async function choisirDossier(invite, depart) {
+    if (Essai.actif) return Essai.dossiers.shift() || "";
     const r = await pont.appeler("choisir-dossier", { invite, depart: depart || "" });
     return typeof r === "string" ? r : "";
   }
@@ -562,8 +712,39 @@
     afficher("info");
   }
 
+  function infoConfirmation(titre, phrase, action, libelle) {
+    etat.info = {
+      titre,
+      corps: `<h3>${phrase}</h3><p>Tant que le coffre est ouvert, les programmes lancés avec ton compte, IA comprises, peuvent lire les vraies données. Ferme d’abord tes outils d’IA.</p>`,
+      boutons: `<button class="bouton prudence" type="button" data-action="${action}">${libelle}</button><button class="bouton discret" type="button" data-action="retour-projet">Annuler</button>`,
+    };
+    afficher("info");
+  }
+
+  function proposerNom(f, chemin) {
+    if (etat.vue !== "nouveau" || (f.nom && !f.nomAuto)) return;
+    f.nom = nettoyerNom(sansExtension(nomFichier(chemin)));
+    f.nomAuto = true;
+  }
+
+  async function creerProjet(sansDonnees) {
+    const f = etat.formulaire;
+    const nom = nettoyerNom(f.nom);
+    if (!nom || !f.dossier) return;
+    await commande("memoriser-dossier", f.dossier);
+    etat.projet = f.dossier + sep() + nom;
+    etat.formulaire = null;
+    const elements = sansDonnees ? [] : f.elements;
+    await lancerTache({
+      titre: `Nouveau projet ${nom}`,
+      sousTitre: elements.length ? "Rangement des vraies données au coffre, puis fabrication du sosie" : "Création du dossier et de sa part du coffre",
+      liste: ["nouveau", nom, f.dossier, f.mode, ...elements],
+      genre: elements.length ? "nouveau" : "nouveau-sans-donnees",
+    });
+  }
+
   const actions = {
-    async projet(b) {
+    projet(b) {
       etat.projet = b.dataset.racine;
       afficher("projet");
     },
@@ -579,6 +760,9 @@
       etat.formulaire = null;
       afficher(projetActif() ? "projet" : "accueil");
     },
+    "voir-tache"() {
+      afficher("action");
+    },
     reglages() {
       afficher("reglages");
     },
@@ -586,9 +770,15 @@
       await commande("mode-emploi");
     },
     async exemple() {
+      const existant = projetNomme("EXEMPLE_SOSIE");
+      if (existant && existant.existe) {
+        etat.projet = existant.racine;
+        afficher("projet");
+        return;
+      }
       const d = etat.donnees || {};
-      await lancerTache({ titre: "Projet d’exemple", sousTitre: "Des données entièrement fictives, pour tout essayer sans risque.", liste: ["exemple", d.dossier_projets || ""], genre: "exemple" });
-      const p = ((etat.donnees && etat.donnees.projets) || []).find((x) => x.nom === "EXEMPLE_SOSIE");
+      await lancerTache({ titre: "Projet d’exemple", sousTitre: "Des données entièrement fictives, pour tout essayer sans risque", liste: ["exemple", d.dossier_projets || ""], genre: "exemple" });
+      const p = projetNomme("EXEMPLE_SOSIE");
       if (p) {
         etat.projet = p.racine;
         dessinerCoffre();
@@ -611,6 +801,21 @@
       const p = projetActif();
       if (p) await commande("montrer-resultats", p.racine);
     },
+    copier(b) {
+      const texte = b.dataset.texte || "";
+      const zone = document.createElement("textarea");
+      zone.value = texte;
+      zone.setAttribute("readonly", "");
+      zone.style.cssText = "position:fixed;top:0;left:0;opacity:0;-webkit-user-select:text;user-select:text";
+      document.body.appendChild(zone);
+      zone.select();
+      let fait = false;
+      try { fait = document.execCommand("copy"); } catch (e) { fait = false; }
+      zone.remove();
+      if (!fait && navigator.clipboard) navigator.clipboard.writeText(texte).catch(() => {});
+      b.textContent = "Copié";
+      setTimeout(() => { b.textContent = "Copier"; }, 1600);
+    },
     async creer() {
       const p = projetActif();
       if (!p) return;
@@ -624,15 +829,14 @@
     async "etat-projet"() {
       const p = projetActif();
       if (!p) return;
-      await lancerTache({ titre: "État et protection", sousTitre: p.nom, liste: ["etat", p.racine], genre: "etat" });
+      await lancerTache({ titre: "Vérification de la protection", sousTitre: p.nom, liste: ["etat", p.racine], genre: "etat" });
     },
     async executer() {
       const p = projetActif();
       if (!p) return;
-      const sep = surWindows() ? "\\" : "/";
-      const choix = await choisirFichiers("Choisis le script à lancer sur les VRAIES données (R, Python, Quarto…) :", p.racine + sep + "scripts", false);
+      const choix = await choisirFichiers("Choisis le script à lancer sur les vraies données (R, Python, Quarto…) :", p.racine + sep() + "scripts", false);
       if (!choix.length) return;
-      await lancerTache({ titre: `Lancement de ${nomFichier(choix[0])}`, sousTitre: `Sur les vraies données de ${p.nom}, dans le coffre`, liste: ["executer", p.racine, choix[0]], genre: "executer" });
+      await lancerTache({ titre: nomFichier(choix[0]), sousTitre: `Sur les vraies données de ${p.nom}`, liste: ["executer", p.racine, choix[0]], genre: "executer" });
     },
     async seance(b) {
       const p = projetActif();
@@ -649,6 +853,7 @@
       const choix = await choisirFichiers("Choisis le ou les fichiers de vraies données :");
       if (!choix.length) return;
       Object.assign(f, { elements: choix, genre: "fichiers" });
+      proposerNom(f, choix[0]);
       afficher(etat.vue);
     },
     async "choisir-dossier-donnees"() {
@@ -656,11 +861,8 @@
       const choix = await choisirDossier("Choisis le dossier de tes vraies données :");
       if (!choix) return;
       Object.assign(f, { elements: [choix], genre: "dossier" });
+      proposerNom(f, choix);
       afficher(etat.vue);
-    },
-    "plus-tard"() {
-      Object.assign(etat.formulaire, { elements: [], genre: "plus-tard" });
-      afficher("nouveau");
     },
     mode(b) {
       etat.formulaire.mode = b.dataset.mode;
@@ -682,15 +884,10 @@
       afficher("reglages");
     },
     async "creer-projet"() {
-      const f = etat.formulaire;
-      const nom = nettoyerNom(f.nom);
-      if (!nom) return;
-      await commande("memoriser-dossier", f.dossier);
-      const sep = surWindows() ? "\\" : "/";
-      etat.projet = f.dossier + sep + nom;
-      etat.formulaire = null;
-      const sansDonnees = f.genre === "plus-tard" || !f.elements.length;
-      await lancerTache({ titre: `Nouveau projet ${nom}`, sousTitre: sansDonnees ? "Création du dossier et de sa part du coffre" : "Rangement des vraies données au coffre, puis fabrication du sosie", liste: ["nouveau", nom, f.dossier, f.mode, ...f.elements], genre: sansDonnees ? "nouveau-sans-donnees" : "nouveau" });
+      await creerProjet(false);
+    },
+    async "creer-sans-donnees"() {
+      await creerProjet(true);
     },
     async "ajouter-donnees"() {
       const p = projetActif();
@@ -708,7 +905,7 @@
       etat.info = {
         titre: "Dépose tes vraies données dans le coffre",
         ambre: true,
-        corps: `<h3>Le coffre est ouvert</h3><p>${surWindows() ? "L’Explorateur" : "Le Finder"} s’est ouvert sur le dossier des vraies données de ${html(p.nom)}. Glisse-y tes fichiers, puis refais le sosie : le coffre se refermera à clé.</p>`,
+        corps: `<h3>Le coffre est ouvert</h3><p>${Explorateur()} s’est ouvert sur les vraies données de ${html(p.nom)}. Glisses-y tes fichiers, puis refais le sosie : le coffre se refermera à clé.</p>`,
         boutons: `<button class="bouton principal" type="button" data-action="creer">Refaire le sosie</button><button class="bouton" type="button" data-action="refermer">Refermer le coffre</button>`,
       };
       afficher("info");
@@ -716,19 +913,26 @@
     "ouvrir-coffre"() {
       const p = projetActif();
       if (!p) return;
-      etat.info = {
-        titre: "Ouvrir le coffre du projet",
-        corps: `<h3>Les vraies données de ${html(p.nom)} vont s’afficher dans ${explorateur()}</h3><p>Tant que le coffre est ouvert, les programmes lancés avec ton compte, IA comprises, peuvent les lire. Ferme d’abord les outils d’IA, et ne montre jamais ces fichiers à une IA.</p>`,
-        boutons: `<button class="bouton prudence" type="button" data-action="confirmer-ouvrir-coffre">Ouvrir le coffre</button><button class="bouton discret" type="button" data-action="retour-projet">Annuler</button>`,
-      };
-      afficher("info");
+      infoConfirmation("Ouvrir le coffre du projet", `Les vraies données de ${html(p.nom)} vont s’afficher dans ${explorateur()}`, "confirmer-ouvrir-coffre", "Ouvrir le coffre");
     },
     async "confirmer-ouvrir-coffre"() {
       const p = projetActif();
       if (!p) return;
       await commande("ouvrir-coffre", p.racine);
       await rafraichir(false);
-      infoCoffreOuvert("Le coffre est ouvert", `<h3>Quand tu as fini, referme-le</h3><p>${surWindows() ? "L’Explorateur" : "Le Finder"} montre les vraies données de ${html(p.nom)}. Tant que le coffre est ouvert, les programmes lancés avec ton compte peuvent les lire.</p>`);
+      infoCoffreOuvert("Le coffre est ouvert", `<h3>Quand tu as fini, referme-le</h3><p>${Explorateur()} montre les vraies données de ${html(p.nom)}.</p>`);
+    },
+    "vrais-resultats"() {
+      const p = projetActif();
+      if (!p) return;
+      infoConfirmation("Voir les vrais résultats", `Les résultats de ton dernier lancement vont s’afficher dans ${explorateur()}`, "confirmer-vrais-resultats", "Les afficher");
+    },
+    async "confirmer-vrais-resultats"() {
+      const p = projetActif();
+      if (!p) return;
+      await commande("ouvrir-resultats-reels", p.racine);
+      await rafraichir(false);
+      infoCoffreOuvert("Le coffre est ouvert", `<h3>Quand tu as fini, referme-le</h3><p>${Explorateur()} montre les vrais résultats de ${html(p.nom)}. Ils sont à toi : ne les montre pas à une IA.</p>`);
     },
     async spotlight() {
       await commande("spotlight-ouvrir");
@@ -750,41 +954,270 @@
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-action]");
     if (!b || b.disabled) return;
-    const action = actions[b.dataset.action];
+    const nom = b.dataset.action;
+    const action = actions[nom];
     if (!action) return;
     e.preventDefault();
+    etat.essayees.add(nom);
+    etat.occupe += 1;
     try {
       await action(b);
     } catch (err) {
+      etat.derniereErreur = err.message;
       etat.info = { titre: "Un problème est survenu", corps: `<p>${html(err.message)}</p>`, boutons: `<button class="bouton" type="button" data-action="retour-projet">Revenir</button>` };
       afficher("info");
+    } finally {
+      etat.occupe -= 1;
     }
   });
 
   document.addEventListener("input", (e) => {
     if (e.target.id !== "nom-projet" || !etat.formulaire) return;
-    etat.formulaire.nom = e.target.value;
-    const propre = nettoyerNom(e.target.value);
+    const f = etat.formulaire;
+    f.nom = e.target.value;
+    f.nomAuto = false;
+    const propre = nettoyerNom(f.nom);
     const apercu = $("#apercu-nom");
-    if (apercu) apercu.innerHTML = propre && propre !== e.target.value.trim() ? `Le dossier s’appellera <code>${html(propre)}</code>` : "";
+    if (apercu) apercu.innerHTML = propre && propre !== f.nom.trim() ? `Le dossier s’appellera <code>${html(propre)}</code>` : "";
     const valeur = contenu.querySelector(".ligne-choix .valeur");
-    if (valeur) valeur.textContent = abreger(etat.formulaire.dossier) + (propre ? (surWindows() ? "\\" : "/") + propre : "");
-    const bouton = contenu.querySelector("[data-action='creer-projet']");
-    if (bouton) bouton.disabled = !(propre && etat.formulaire.dossier && (etat.formulaire.elements.length || etat.formulaire.genre === "plus-tard"));
+    if (valeur) valeur.textContent = cheminProjet(f);
+    const creer = contenu.querySelector("[data-action='creer-projet']");
+    if (creer) creer.disabled = !(propre && f.dossier && f.elements.length);
+    const vide = contenu.querySelector("[data-action='creer-sans-donnees']");
+    if (vide) vide.disabled = !propre;
   });
 
+  document.addEventListener("toggle", (e) => {
+    if (e.target.id === "detail" && etat.tache) etat.tache.journalOuvert = e.target.open;
+  }, true);
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && (etat.vue === "nouveau" || etat.vue === "ajouter" || etat.vue === "info")) actions["retour-projet"]();
+    if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "r")) e.preventDefault();
+    if (e.key === "Escape" && ["nouveau", "ajouter", "info"].includes(etat.vue)) actions["retour-projet"]();
     if (e.key === "Enter" && e.target.id === "nom-projet") {
       const b = contenu.querySelector("[data-action='creer-projet']");
       if (b && !b.disabled) b.click();
     }
   });
 
+  document.addEventListener("contextmenu", (e) => {
+    const champ = e.target.closest && e.target.closest("input, textarea");
+    const choisi = String(window.getSelection ? window.getSelection() : "").trim();
+    if (!champ && !choisi) e.preventDefault();
+  });
+
+  async function parcours() {
+    const faits = [];
+    const attendre = async (condition, quoi, limite = 900000) => {
+      const debut = Date.now();
+      while (!condition()) {
+        if (Date.now() - debut > limite) throw new Error(`délai dépassé : ${quoi}`);
+        await pause(150);
+      }
+    };
+    const exiger = (condition, message) => {
+      if (!condition) throw new Error(message);
+    };
+    const bouton = (selecteur) => {
+      const b = document.querySelector(selecteur);
+      exiger(b, `bouton introuvable : ${selecteur}`);
+      exiger(!b.disabled, `bouton désactivé : ${selecteur}`);
+      return b;
+    };
+    const resume = (texte) => nettoyerSortie(texte || "").replace(/\u001b\[[0-9;]*m/g, "").trim().split("\n").slice(-6).join(" | ");
+    const cliquer = async (selecteur) => {
+      const b = bouton(selecteur);
+      const avant = etat.tache;
+      etat.derniereErreur = null;
+      b.click();
+      await pause(60);
+      await attendre(() => etat.occupe === 0, selecteur);
+      exiger(!etat.derniereErreur, etat.derniereErreur);
+      const t = etat.tache;
+      if (t && t !== avant) {
+        exiger(t.fini, "action inachevée");
+        exiger(t.code === 0, `échec (${t.code}) : ${resume(t.texte)}`);
+      }
+    };
+    const saisirNom = (nom) => {
+      const champ = $("#nom-projet");
+      exiger(champ, "champ du nom introuvable");
+      champ.value = nom;
+      champ.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const ferme = () => !!(etat.donnees && etat.donnees.coffre && etat.donnees.coffre.ferme);
+    const etape = async (nom, f) => {
+      try {
+        await f();
+        faits.push(nom);
+      } catch (e) {
+        throw new Error(`${nom} : ${e.message}`);
+      }
+    };
+    const exemple = () => projetNomme("EXEMPLE_SOSIE");
+    const s = sep();
+
+    Essai.actif = true;
+    await rafraichir(false);
+    afficher(projetActif() ? "projet" : "accueil");
+
+    await etape("exemple", async () => {
+      exiger(!exemple(), "un projet d’exemple existe déjà");
+      etat.derniereErreur = null;
+      bouton('.liens-coffre [data-action="exemple"]').click();
+      await attendre(() => etat.tache && etat.tache.genre === "exemple", "démarrage de l’exemple");
+      bouton('.liens-coffre [data-action="reglages"]').click();
+      await attendre(() => etat.vue === "reglages", "réglages pendant l’action");
+      await pause(60);
+      bouton('[data-action="voir-tache"]').click();
+      exiger(etat.vue === "action", "retour à l’action en cours impossible");
+      await attendre(() => etat.occupe === 0, "fin de l’exemple");
+      exiger(!etat.derniereErreur, etat.derniereErreur);
+      exiger(etat.tache.code === 0, `échec (${etat.tache.code}) : ${resume(etat.tache.texte)}`);
+      const p = exemple();
+      exiger(p && p.sosie_le && p.fichiers_reels >= 1 && p.scripts >= 1, "projet d’exemple incomplet");
+      exiger(ferme(), "coffre resté ouvert");
+      await cliquer('#suite [data-action="retour-projet"]');
+      exiger(etat.vue === "projet" && projetActif() && projetActif().nom === "EXEMPLE_SOSIE", "page du projet d’exemple absente");
+    });
+    await etape("lancer un script", async () => {
+      Essai.fichiers.push([exemple().racine + s + "scripts" + s + "exemple.py"]);
+      await cliquer('[data-action="executer"]');
+      exiger(verdicts(etat.tache.texte).some((v) => v.statut === "ok"), "aucun résultat partageable");
+      exiger(contenu.querySelector(".verdicts"), "résultats non affichés");
+      exiger(exemple().executions >= 1, "lancement non enregistré");
+      exiger(ferme(), "coffre resté ouvert");
+    });
+    await etape("vrais résultats", async () => {
+      await cliquer('#suite [data-action="vrais-resultats"]');
+      await cliquer('[data-action="confirmer-vrais-resultats"]');
+      exiger(!ferme(), "coffre non ouvert");
+      await cliquer('#contenu [data-action="refermer"]');
+      exiger(ferme() && etat.vue === "projet", "coffre non refermé");
+    });
+    await etape("résultats pour l’IA", async () => {
+      await cliquer('.pied-projet [data-action="resultats"]');
+    });
+    await etape("revérifier", async () => {
+      await cliquer('.pied-projet [data-action="verifier"]');
+      await cliquer('#suite [data-action="retour-projet"]');
+    });
+    await etape("refaire le sosie", async () => {
+      await cliquer('.etape [data-action="creer"]');
+      exiger(ferme(), "coffre resté ouvert");
+      await cliquer('#suite [data-action="retour-projet"]');
+    });
+    await etape("protection", async () => {
+      await cliquer('[data-action="etat-projet"]');
+      await cliquer('#suite [data-action="retour-projet"]');
+    });
+    await etape("séance sans IA", async () => {
+      await cliquer('[data-action="seance"][data-outil="dossier"]');
+      exiger(!ferme(), "coffre fermé pendant la séance");
+      await cliquer('#suite [data-action="refermer"]');
+      exiger(ferme(), "coffre non refermé après la séance");
+      await cliquer('#suite [data-action="retour-projet"]');
+    });
+    await etape("ouvrir le coffre", async () => {
+      await cliquer('[data-action="ouvrir-coffre"]');
+      await cliquer('[data-action="confirmer-ouvrir-coffre"]');
+      exiger(!ferme(), "coffre non ouvert");
+      await cliquer('.carte-coffre [data-action="refermer"]');
+      exiger(ferme() && etat.vue === "projet", "coffre non refermé");
+    });
+    await etape("ouvrir le code", async () => {
+      await cliquer('.etape [data-action="vscode"]');
+      await cliquer('#contenu [data-action="montrer"]');
+    });
+    await etape("nouveau projet", async () => {
+      const ex = exemple();
+      await cliquer('.coffre-bas [data-action="nouveau"]');
+      Essai.dossiers.push(ex.racine + s + "donnees");
+      await cliquer('[data-action="choisir-dossier-donnees"]');
+      exiger(etat.formulaire.genre === "dossier", "dossier non choisi");
+      Essai.fichiers.push([ex.racine + s + "donnees" + s + "patients.csv"]);
+      await cliquer('[data-action="choisir-fichiers"]');
+      exiger(etat.formulaire.nom === "patients", "nom non proposé");
+      await cliquer('[data-action="mode"][data-mode="copier"]');
+      Essai.dossiers.push(etat.formulaire.dossier);
+      await cliquer('[data-action="changer-dossier"]');
+      saisirNom("ESSAI_FENETRE");
+      await cliquer('[data-action="creer-projet"]');
+      const p = projetNomme("ESSAI_FENETRE");
+      exiger(p && p.fichiers_reels >= 1 && p.sosie_le, "nouveau projet incomplet");
+      exiger(ferme(), "coffre resté ouvert");
+      await cliquer('#suite [data-action="retour-projet"]');
+      exiger(projetActif() && projetActif().nom === "ESSAI_FENETRE", "nouveau projet non affiché");
+    });
+    await etape("copier la consigne", async () => {
+      await cliquer('[data-action="copier"]');
+    });
+    await etape("ajouter des données", async () => {
+      await cliquer('[data-action="ajouter"]');
+      Essai.fichiers.push([exemple().racine + s + "donnees" + s + "visites.xlsx"]);
+      await cliquer('[data-action="choisir-fichiers"]');
+      await cliquer('[data-action="mode"][data-mode="copier"]');
+      await cliquer('[data-action="ajouter-donnees"]');
+      exiger(projetNomme("ESSAI_FENETRE").fichiers_reels >= 2, "données non ajoutées");
+      exiger(ferme(), "coffre resté ouvert");
+      await cliquer('#suite [data-action="retour-projet"]');
+    });
+    await etape("déposer soi-même", async () => {
+      await cliquer('[data-action="ajouter"]');
+      await cliquer('[data-action="deposer"]');
+      exiger(!ferme(), "coffre non ouvert");
+      await cliquer('#contenu [data-action="refermer"]');
+      exiger(ferme(), "coffre non refermé");
+    });
+    await etape("annuler", async () => {
+      await cliquer('[data-action="ajouter"]');
+      await cliquer('#contenu [data-action="retour-projet"]');
+      await cliquer('.coffre-bas [data-action="nouveau"]');
+      await cliquer('[data-action="annuler"]');
+      exiger(etat.vue === "projet", "retour au projet impossible");
+    });
+    await etape("projet sans données", async () => {
+      await cliquer('.coffre-bas [data-action="nouveau"]');
+      saisirNom("ESSAI_SANS_DONNEES");
+      await cliquer('[data-action="creer-sans-donnees"]');
+      exiger(!ferme(), "coffre non ouvert pour le dépôt");
+      exiger(projetNomme("ESSAI_SANS_DONNEES"), "projet sans données absent");
+      await cliquer('#suite [data-action="refermer"]');
+      exiger(ferme(), "coffre non refermé");
+    });
+    await etape("réglages", async () => {
+      await cliquer('.liens-coffre [data-action="reglages"]');
+      const avant = etat.donnees.dossier_projets;
+      Essai.dossiers.push(avant);
+      await cliquer('[data-action="changer-dossier-defaut"]');
+      exiger(cleChemin(etat.donnees.dossier_projets) === cleChemin(avant), "dossier des projets non mémorisé");
+      if (!surWindows()) {
+        await cliquer('[data-action="spotlight"]');
+        exiger(!ferme(), "coffre non ouvert pour Spotlight");
+        await cliquer('#contenu [data-action="refermer"]');
+        exiger(ferme(), "coffre non refermé");
+        await cliquer('.liens-coffre [data-action="reglages"]');
+      }
+      await cliquer('#contenu [data-action="mode-emploi"]');
+    });
+    await etape("projet d’exemple", async () => {
+      await cliquer('.liens-coffre [data-action="exemple"]');
+      exiger(etat.vue === "projet" && projetActif().nom === "EXEMPLE_SOSIE", "projet d’exemple non affiché");
+      await cliquer(`.projets [data-racine="${CSS.escape(projetNomme("ESSAI_FENETRE").racine)}"]`);
+      await cliquer(`.projets [data-racine="${CSS.escape(exemple().racine)}"]`);
+    });
+    const permises = ["reparer"].concat(surWindows() ? ["spotlight"] : []);
+    const jamais = Object.keys(actions).filter((a) => !etat.essayees.has(a) && !permises.includes(a));
+    exiger(!jamais.length, `boutons jamais essayés : ${jamais.join(", ")}`);
+    exiger(ferme(), "coffre resté ouvert à la fin");
+    Essai.actif = false;
+    return `parcours=ok etapes=${faits.length}`;
+  }
+
   window.sosieEssai = async () => {
     const resultats = [];
     const brut = await pont.appeler("etat");
-    const d = JSON.parse(brut);
+    const d = typeof brut === "string" ? JSON.parse(brut) : brut;
     resultats.push("etat=" + (d && d.version ? "ok" : "NON"));
     const id = await pont.appeler("tache", { liste: ["version"] });
     let r = { fini: false };
@@ -797,26 +1230,18 @@
     resultats.push("tache=" + (r.fini && Number(r.code) === 0 && texte.trim().endsWith(d.version) ? "ok" : "NON"));
     if (document.fonts) await document.fonts.ready;
     resultats.push("polices=" + (document.fonts && document.fonts.check("700 38px 'EB Garamond'") ? "ok" : "NON"));
+    try {
+      resultats.push(await parcours());
+    } catch (e) {
+      resultats.push(`parcours=NON (${e.message})`);
+    }
     return resultats.join(" ");
   };
-
-  document.addEventListener("contextmenu", (e) => {
-    const champ = e.target.closest && e.target.closest("input, textarea");
-    const choisi = String(window.getSelection ? window.getSelection() : "").trim();
-    if (!champ && !choisi) e.preventDefault();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "r")) e.preventDefault();
-  });
 
   async function demarrer() {
     if (Demo.actif) document.body.classList.add("mode-demo");
     afficher("chargement");
     await rafraichir(true);
-    if (etat.erreur && !etat.donnees) {
-      afficher("absent");
-      return;
-    }
     if (!etat.donnees || !etat.donnees.version || etat.donnees.version === "absent") {
       afficher("absent");
     } else {

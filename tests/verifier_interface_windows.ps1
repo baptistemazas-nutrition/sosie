@@ -34,17 +34,18 @@ try {
 }
 Verifier ([bool]$version) "WebView2 disponible ($version)"
 
-Write-Host "== Auto-essai de la fenêtre (pont, tâche en arrière-plan, polices)"
+Write-Host "== Auto-essai de la fenêtre : pont, polices, puis chaque bouton sur un parcours complet (données fictives)"
 New-Item -ItemType Directory -Force -Path $Config | Out-Null
 Remove-Item -LiteralPath $Resultat -Force -ErrorAction SilentlyContinue
 [IO.File]::WriteAllText($Essai, "")
 $processus = Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$App`"" -PassThru
-for ($i = 0; $i -lt 150; $i++) {
+for ($i = 0; $i -lt 900; $i++) {
     if ((Test-Path -LiteralPath $Resultat) -and (Get-Item -LiteralPath $Resultat).Length -gt 0) { break }
     Start-Sleep -Seconds 1
 }
 Remove-Item -LiteralPath $Essai -Force -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 1
+try { (New-Object -ComObject WScript.Shell).AppActivate($processus.Id) | Out-Null } catch { }
+Start-Sleep -Seconds 2
 try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
@@ -61,7 +62,7 @@ try {
 $texte = ""
 if (Test-Path -LiteralPath $Resultat) { $texte = [IO.File]::ReadAllText($Resultat).Trim() }
 Write-Host "  résultat : $texte"
-foreach ($attendu in @("etat=ok", "tache=ok", "polices=ok")) {
+foreach ($attendu in @("etat=ok", "tache=ok", "polices=ok", "parcours=ok")) {
     Verifier ((" " + $texte + " ").Contains(" $attendu ")) $attendu
 }
 
