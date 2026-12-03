@@ -132,7 +132,11 @@ Verifier ($copie.Count -gt 0) "séance : vraies données copiées dans le coffre
 $rproj = @(Get-ChildItem -LiteralPath (Join-Path $Coffre "EXEMPLE_SOSIE\seances") -Recurse -File -Filter "*.Rproj" -ErrorAction SilentlyContinue)
 Verifier (($rproj.Count -gt 0) -and ((Get-Content -LiteralPath $rproj[0].FullName -Raw) -match "SaveWorkspace: No")) "séance : projet RStudio sans .RData"
 
-Write-Host "8. Fenêtre de confirmation"
+Write-Host "8. Fenêtres de l'application (fermées automatiquement)"
+$fenetres = [string](Simple "essai-fenetres" | Select-Object -Last 1)
+Verifier ($fenetres -eq "Déplacer|ESSAI|Nouveau projet") "boutons, saisie et liste : $fenetres"
+
+Write-Host "9. Fenêtre de confirmation"
 $debut = Get-Date
 $py = Join-Path $env:APPDATA "uv\tools\sosie\Scripts\python.exe"
 $sortie = [string](& $py -c "from sosie.config import fenetre_confirmation; print(fenetre_confirmation('essai', 'test automatique', delai=3))")

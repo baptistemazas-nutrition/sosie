@@ -13,6 +13,7 @@ $Utf8SansBom = New-Object System.Text.UTF8Encoding($false)
 $env:PYTHONUTF8 = "1"
 try { [Console]::OutputEncoding = $Utf8SansBom } catch { }
 $script:CoffreAFermer = $false
+$script:FermetureAuto = $false
 
 function Trouver-Sosie {
     $candidats = @()
@@ -539,6 +540,16 @@ function Ajouter-Boutons($Boite, [string[]]$Boutons, [string]$Defaut, [string]$A
 function Montrer($Boite) {
     $f = $Boite.Fenetre
     $f.Add_Shown({ $this.Activate() })
+    if ($script:FermetureAuto) {
+        $minuterie = New-Object System.Windows.Forms.Timer
+        $minuterie.Interval = 400
+        $minuterie.Tag = $f
+        $minuterie.Add_Tick({
+            $this.Stop()
+            $this.Tag.AcceptButton.PerformClick()
+        })
+        $minuterie.Start()
+    }
     [void]$f.ShowDialog()
     return $f.Tag
 }
@@ -821,6 +832,14 @@ if ($Action) {
         "dossier-projets" { Write-Output (Dossier-Projets) }
         "nettoyer-nom" { Write-Output (Nettoyer-Nom $Valeur) }
         "coffre-projet" { Write-Output (Coffre-Projet $Valeur) }
+        "essai-fenetres" {
+            Charger-Fenetres
+            $script:FermetureAuto = $true
+            $r1 = Choisir-Bouton "Essai des fenêtres de Sosie" @("Annuler", "Copier", "Déplacer") "Déplacer" "Annuler"
+            $r2 = Demander-Texte "Nom du nouveau projet :" "ESSAI"
+            $r3 = Choisir-Dans-Liste "Que veux-tu faire ?" @("Nouveau projet", "Mode d'emploi") "Continuer" "Quitter"
+            Write-Output "$r1|$r2|$r3"
+        }
         "telecharger" {
             $d = Join-Path $env:TEMP ("sosie-telechargement-" + [guid]::NewGuid().ToString("N"))
             New-Item -ItemType Directory -Force -Path $d | Out-Null
