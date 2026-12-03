@@ -243,7 +243,8 @@ if (Test-Path -LiteralPath $reglagesClaude) {
 $Rscript = Trouver-R
 if ($Rscript) {
     Marque "R=$(& $Rscript --version 2>&1 | Select-Object -First 1)"
-    Lancer-Programme $Rscript @("-e", 'p <- c("readr","readxl","haven","dplyr","ggplot2","survival","gtsummary","rmarkdown"); i <- p %in% rownames(installed.packages()); cat(paste0("RESULTAT Rpkg_", p, "=", ifelse(i, "oui", "non")), sep = "\n")') | Out-Null
+    $codeR = "p <- c('readr','readxl','haven','dplyr','ggplot2','survival','gtsummary','rmarkdown'); i <- p %in% rownames(installed.packages()); cat(paste0('RESULTAT Rpkg_', p, '=', ifelse(i, 'oui', 'non')), sep = '\n')"
+    Lancer-Programme $Rscript @("-e", $codeR) | Out-Null
 } else {
     Marque "R=absent"
     Noter "R n'est pas installé : si tu fais tes analyses en R, installe-le depuis https://cran.r-project.org/bin/windows/base/"

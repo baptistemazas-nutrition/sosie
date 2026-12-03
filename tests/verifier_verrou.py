@@ -87,7 +87,7 @@ def lancer_via(ancetre, code, env):
         shutil.copy2(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "cmd.exe", faux)
         script = TMP / "code_essai.py"
         script.write_text(code, encoding="utf-8")
-        commande = [str(faux), "/d", "/c", f'"{sys.executable}" "{script}"']
+        commande = f'"{faux}" /d /c ""{sys.executable}" "{script}""'
     else:
         lanceur = TMP / "lanceur.sh"
         lanceur.write_text('#!/bin/bash\nnom="$1"\nshift\nexec -a "$nom" bash -c \'"$@"; exit $?\' bash "$@"\n',
