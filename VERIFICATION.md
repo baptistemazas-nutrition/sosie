@@ -6,7 +6,7 @@ GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et po
 (Apple silicon avec la dernière version de macOS, Intel avec macOS 15 : installation complète et en une ligne,
 application, bac à sable) et sur un PC Windows (dernière version de Windows Server, avec Windows PowerShell 5.1 :
 installation en une ligne sans droits d'administrateur, application, verrou, détection des IA). Dernière relecture
-complète : 3 décembre 2026, version 1.5.0.
+complète : 3 décembre 2026, version 1.6.0.
 
 Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_essai.py`, `sosie autotest`).
 

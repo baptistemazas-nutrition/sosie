@@ -131,7 +131,7 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
   </div>
 </header>
 <main class="long"><a class="retour" href="mode-emploi.html">Revenir au mode d’emploi rapide</a>
-<h1 id="sosie-travailler-avec-lia-sans-lui-montrer-tes-vraies-donnees">sosie — travailler avec l’IA sans lui montrer tes vraies données</h1>
+<h1 id="sosie-ton-code-avec-lia-tes-donnees-sans-elle">Sosie — ton code avec l’IA, tes données sans elle</h1>
 <h2 id="le-principe">Le principe</h2>
 <p>Tes vraies données restent dans un <strong>coffre</strong> (le dossier <code>Coffre</code> de ton dossier personnel : <code>~/Coffre</code> sur Mac,
 <code>C:\Users\toi\Coffre</code> sur Windows) <strong>fermé à clé</strong> : <code>sosie</code> ne l’ouvre que le temps de ses propres actions, puis le
@@ -238,9 +238,11 @@ projet (le sosie est refait avec la nouvelle version et les consignes pour l’I
 Désinstallation : <code>sosie desinstaller</code> (retire les réglages ajoutés à Claude Code et rouvre le coffre, sans le
 supprimer), puis <code>uv tool uninstall sosie</code> ; sur Windows, supprime aussi les raccourcis Sosie.</p>
 <h2 id="premier-essai-en-5-minutes-donnees-dexemple">Premier essai en 5 minutes (données d’exemple)</h2>
-<p>Le plus simple : Sosie → « Essayer avec des données d’exemple » (au premier lancement), ou « Données d’exemple »
-dans la colonne de gauche. En ligne de commande (sur Windows, remplace la
-dernière ligne par <code>code .</code>) :</p>
+<p>Le plus simple : Sosie → « Essayer avec des données d’exemple » (au premier lancement), ou « Projet d’exemple »
+dans la colonne de gauche. Le projet d’exemple contient des données entièrement fictives, leur sosie et un script
+prêt à lancer, <code>scripts/exemple.py</code> : sur la page du projet, « Lancer un script… », choisis-le, et regarde Sosie
+classer chaque résultat (✅ partageable, ⚠️ petit effectif à revoir). « Voir les vrais résultats » les montre ensuite.</p>
+<p>En ligne de commande (sur Windows, remplace la dernière ligne par <code>code .</code>) :</p>
 <pre tabindex="0"><code>cd ~/Documents
 sosie projet DEMO --exemple
 cd DEMO
@@ -253,8 +255,13 @@ Puis, dans le terminal de VS Code (menu Terminal › Nouveau terminal) :</p>
 <pre tabindex="0"><code>sosie executer scripts/analyse.R
 sosie verifier
 </code></pre>
-<p>Les vrais résultats (ici, ceux des données d’exemple) arrivent dans <code>resultats_verifies/</code>.</p>
+<p>Les résultats vérifiés arrivent dans <code>resultats_verifies/</code> ; tous les vrais résultats restent dans le coffre
+(<code>~/Coffre/DEMO/executions/…/resultats</code>).</p>
 <h2 id="au-quotidien">Au quotidien</h2>
+<p>Dans l’application, chaque projet a sa page, en trois étapes : <strong>tes vraies données, au coffre</strong> (« Ajouter des
+données… »), <strong>ton code, avec l’IA</strong> (« Ouvrir dans VS Code ») et <strong>ton code, sur les vraies données</strong> (« Lancer un
+script… », puis « Voir les vrais résultats »). L’étape à faire est mise en avant. Les mêmes étapes, en ligne de
+commande :</p>
 <ol>
 <li>
 <p><strong>Créer le projet</strong>, dans le dossier où tu ranges tes projets de recherche :

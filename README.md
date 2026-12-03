@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/visuels/banniere-sombre.png">
-  <img src="docs/visuels/banniere-clair.png" width="100%" alt="Sosie : travailler avec l'IA sur des bases de données de santé, sans jamais lui montrer les vraies.">
+  <img src="docs/visuels/banniere-clair.png" width="100%" alt="Sosie : ton code avec l'IA, tes données sans elle.">
 </picture>
 
 <p align="center">
@@ -9,11 +9,13 @@
   <a href="CHANGELOG.md">Nouveautés</a>
 </p>
 
-Sosie range les vraies données dans un **coffre fermé à clé**, fabrique un **sosie** fictif de la base (mêmes fichiers, mêmes colonnes, mêmes formats et mêmes pièges, aucune vraie personne), lance sur les vraies données les scripts que l'IA a écrits sur le sosie, puis **vérifie** ce qu'ils produisent avant de le lui montrer. Claude, ChatGPT, Copilot, Mistral, Gemini… : l'IA de ton choix.
+**Ton code avec l'IA. Tes données sans elle.**
+
+Sosie range les vraies données dans un **coffre fermé à clé**, fabrique un **sosie** fictif de la base (mêmes fichiers, mêmes colonnes, mêmes formats et mêmes pièges, aucune vraie personne) sur lequel l'IA écrit ton code, lance ce code sur les vraies données, sur ton ordinateur, puis **vérifie** ce qu'il produit avant de le lui montrer. Claude, ChatGPT, Copilot, Mistral, Gemini… : l'IA de ton choix.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/visuels/cycle-sombre.png">
-  <img src="docs/visuels/cycle-clair.png" width="100%" alt="Le cycle en quatre temps. 1, le coffre : tes vraies données, fermées à clé sur ton Mac. 2, le sosie : un jumeau fictif sur lequel l'IA écrit et teste le script. 3, l'exécution : tu lances ce script sur les vraies données. 4, la vérification : seuls les résultats jugés sans risque reviennent à l'IA.">
+  <img src="docs/visuels/cycle-clair.png" width="100%" alt="Le cycle en quatre temps. 1, le coffre : tes vraies données, fermées à clé sur ton ordinateur. 2, le sosie : un double fictif sur lequel l'IA écrit et teste ton code. 3, l'exécution : ton code tourne sur les vraies données, ici. 4, la vérification : seuls les résultats jugés sans risque reviennent à l'IA.">
 </picture>
 
 ## Installer (Mac ou Windows, une ligne à copier)
@@ -36,7 +38,7 @@ En quelques minutes (connexion Internet nécessaire), l'installation :
 - installe l'application **Sosie** (Dock sur Mac ; Bureau et menu Démarrer sur Windows) ;
 - fait un essai complet sur des données fictives, puis l'efface.
 
-Ensuite, ouvre **Sosie** › **Nouveau projet**, donne un nom, choisis ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code. Chaque projet a sa page, qui suit le parcours des données : le coffre, le sosie, les scripts écrits avec l'IA, puis les vrais résultats vérifiés. Sur Mac, fais une fois Réglages › *Exclure le coffre de Spotlight*.
+Ensuite, ouvre **Sosie** › **Nouveau projet** et choisis ta base : elle part dans le coffre et le sosie est fabriqué. Chaque projet a sa page, en trois étapes : *tes vraies données, au coffre* ; *ton code, avec l'IA* (dans VS Code ou l'éditeur de ton choix) ; *ton code, sur les vraies données* (« Lancer un script… », puis « Voir les vrais résultats »). Pour essayer sans risque : *Projet d'exemple*, avec des données fictives et un script prêt à lancer. Sur Mac, fais une fois Réglages › *Exclure le coffre de Spotlight*.
 
 Autres façons : télécharger l'archive ZIP (ou cloner le dépôt dans GitHub Desktop), puis double-cliquer sur `Installer Sosie.command` (Mac) ou `windows\Installer Sosie.cmd` (Windows). Le compte rendu est dans `journaux/installation.txt` (Mac, non suivi par git) ou `%LOCALAPPDATA%\Sosie\journaux\installation.txt` (Windows). `sh installer.sh` installe seulement l'outil en ligne de commande (Mac, Linux).
 
@@ -48,8 +50,9 @@ Autres façons : télécharger l'archive ZIP (ou cloner le dépôt dans GitHub D
 |---|---|
 | Refaire le sosie | `sosie creer` |
 | Lancer un script… | `sosie executer scripts/analyse.R` puis `sosie verifier` |
+| Voir les vrais résultats | `sosie coffre ouvrir`, puis le dossier `executions/…/resultats` du coffre du projet |
 | Revérifier les résultats | `sosie verifier` |
-| État et protection du projet | `sosie etat` |
+| Vérifier la protection | `sosie etat` |
 | Ouvrir le coffre du projet…, puis Refermer le coffre à clé | `sosie coffre ouvrir` puis `sosie coffre fermer` |
 | Travailler sur les vraies données, sans IA | `sosie seance --rstudio` |
 

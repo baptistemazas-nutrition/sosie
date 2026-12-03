@@ -175,6 +175,18 @@ def verifier_menu():
     manquantes = sorted(actions - cas)
     controle(len(actions) > 15 and not manquantes, f"{len(actions)} actions de la fenêtre toutes définies dans sosie-app.sh"
              + (f" (manquantes : {', '.join(manquantes)})" if manquantes else ""))
+    windows = lire("windows/sosie-app.ps1")
+
+    def cas_windows(fonction):
+        corps = windows.split(f"function {fonction}", 1)[1].split("\nfunction ", 1)[0]
+        return set(re.findall(r'^\s+"([a-z-]+)" \{', corps, flags=re.M))
+
+    commandes = set(re.findall(r'commande\("([a-z-]+)"', texte)) - {"spotlight-ouvrir"}
+    taches = set(re.findall(r'liste: \["([a-z-]+)"', texte))
+    manquantes = sorted((commandes - cas_windows("Commande-Interface")) | (taches - cas_windows("Executer-Requete")))
+    controle(len(commandes) > 6 and len(taches) > 6 and not manquantes,
+             f"{len(commandes)} commandes et {len(taches)} actions de la fenêtre toutes définies dans sosie-app.ps1"
+             + (f" (manquantes : {', '.join(manquantes)})" if manquantes else ""))
 
 
 def verifier_versions():

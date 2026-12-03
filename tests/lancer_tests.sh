@@ -49,6 +49,13 @@ ferme || echouer "coffre ouvert après « sosie executer »"
 "$PY" -m sosie verifier
 ferme || echouer "coffre ouvert après « sosie verifier »"
 find resultats_verifies -name effectif.csv | grep -q . || echouer "résultat vérifié absent"
+[ -f scripts/exemple.py ] || echouer "script d'exemple absent du projet d'exemple"
+"$PY" -m sosie executer scripts/exemple.py || echouer "script d'exemple en échec sur les données d'exemple"
+ferme || echouer "coffre ouvert après le script d'exemple"
+"$PY" -m sosie verifier > "$TMP/verification_exemple.txt"
+grep -q "✅  resultats/poids_par_sexe.csv" "$TMP/verification_exemple.txt" || { cat "$TMP/verification_exemple.txt"; echouer "résultat partageable du script d'exemple absent"; }
+grep -q "resultats/traitements.csv" "$TMP/verification_exemple.txt" || echouer "verdict du tableau des traitements absent"
+ferme || echouer "coffre ouvert après la vérification du script d'exemple"
 if command -v Rscript >/dev/null 2>&1; then
   printf 'setwd(tempdir())\n' > "$TMP/profil_qui_deplace.R"
   cat > scripts/effectif.R <<'REOF'

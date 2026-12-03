@@ -20,19 +20,20 @@ for f in index.html interface.css interface.js polices/eb-garamond.woff2 polices
 done
 echo "  ✓ page, styles, script et polices présents"
 
-echo "== Auto-essai de la fenêtre (pont, tâche en arrière-plan, polices)"
+echo "== Auto-essai de la fenêtre : pont, polices, puis chaque bouton sur un parcours complet (données fictives)"
 touch "$CONFIG/essai-interface"
 open "$APP" || echouer "l'application ne s'ouvre pas"
-for _ in $(seq 1 120); do
+for _ in $(seq 1 900); do
   [ -s "$CONFIG/essai-interface-resultat.txt" ] && break
   sleep 1
 done
 rm -f "$CONFIG/essai-interface"
-sleep 1
+osascript -e 'tell application id "fr.sosie.application" to activate' >/dev/null 2>&1 || true
+sleep 2
 screencapture -x "$CAPTURE" >/dev/null 2>&1 || true
 resultat="$(cat "$CONFIG/essai-interface-resultat.txt" 2>/dev/null)"
 echo "  résultat : ${resultat:-aucun}"
-for attendu in etat=ok tache=ok polices=ok; do
+for attendu in etat=ok tache=ok polices=ok parcours=ok; do
   case " $resultat " in
     *" $attendu "*) echo "  ✓ $attendu" ;;
     *) echouer "$attendu manquant" ;;

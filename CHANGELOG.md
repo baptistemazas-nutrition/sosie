@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 1.6.0 — décembre 2026
+
+- **Un slogan, et un seul parcours** : « Ton code avec l'IA. Tes données sans elle. » La page d'accueil, chaque page de projet, le site, les guides et les images suivent les mêmes trois étapes : *tes vraies données, au coffre* ; *ton code, avec l'IA* ; *ton code, sur les vraies données*. L'étape à faire est mise en avant ; quand le sosie est prêt et qu'aucun script n'existe encore, Sosie propose une première demande à copier pour l'IA.
+- **Tes vrais résultats, en un clic** : après un lancement, « Voir les vrais résultats » ouvre le dossier des résultats dans le coffre (après une mise en garde sur les outils d'IA), puis un bouton le referme à clé. « Résultats pour l'IA » ouvre `resultats_verifies/`.
+- **Résultats lisibles** : après un lancement ou une vérification, chaque fichier produit s'affiche avec son verdict (✅ partageable, ⚠️ à revoir, ⛔ bloqué) et la raison. Le journal technique se replie sous « Détail technique » ; il s'ouvre de lui-même en cas d'échec, avec la marche à suivre. Pendant une action, la fenêtre montre l'étape en cours ; si tu vas ailleurs dans Sosie, un rappel dans la colonne de gauche ramène à l'action.
+- **Nouveau projet plus simple** : on choisit d'abord ses vraies données, le nom du projet est proposé d'après le fichier, et « Créer sans données pour l'instant » remplace « Plus tard ».
+- **Projet d'exemple complet** : il contient un script prêt à lancer (`scripts/exemple.py`, sans dépendance) qui produit un résultat partageable et un petit effectif à revoir, pour voir toute la vérification sans écrire une ligne de code. L'entrée de la colonne de gauche s'appelle « Projet d'exemple » et ouvre le projet s'il existe déjà.
+- **Plus de VS Code qui s'ouvre tout seul** après la création d'un projet : la fenêtre propose « Ouvrir dans VS Code » (ou le dossier, sans VS Code). Sur Windows, la fenêtre n'annonce plus d'« Internet coupé », qui n'existe que sur Mac.
+- **Finitions** : nombre de fichiers au coffre compté dans les sous-dossiers ; typographie française (espaces fines) dans toute la fenêtre ; sur Windows, fenêtre nette sur les écrans haute résolution et barre de titre violette.
+- **Chaque bouton est essayé automatiquement** : un parcours complet clique sur tous les boutons de la fenêtre (exemple, lancement, vrais résultats, séance, coffre, nouveau projet, ajout de données, réglages…), dans l'aperçu de démonstration à chaque modification, et dans la vraie application sur Mac et sur Windows, avec des données fictives, à chaque pull request. Un contrôle vérifie aussi que chaque action de la fenêtre existe sur Mac et sur Windows.
+
 ## 1.5.0 — décembre 2026
 
 - **Une vraie fenêtre pour l'application Sosie, sur Mac et sur Windows**, aux couleurs de Sosie, à la place des listes de choix. À gauche, le coffre (fermé à clé ou ouvert, avec un bouton pour le refermer) et les projets ; à droite, la page du projet choisi, qui suit le parcours des données : les vraies données au coffre, le sosie, les scripts écrits avec l'IA dans VS Code, puis les vrais résultats, vérifiés. L'étape suivante est mise en avant. Au premier lancement, une page d'accueil explique le principe et propose de créer un premier projet ou d'essayer avec des données d'exemple. Le mode sombre suit celui de l'ordinateur.
