@@ -182,7 +182,7 @@ etape "Terminé"
 mkdir -p "$HOME/Library/Logs"
 cp "$JOURNAL" "$HOME/Library/Logs/Sosie-installation.txt" 2>/dev/null
 echo "Installation terminée : ouvre l'application Sosie (Dock, ou ⌘ Espace puis « Sosie »)."
-echo "À faire une fois : exclus le coffre de Spotlight (Réglages Système › Spotlight › Confidentialité de la recherche › +,"
+echo "À faire une fois : exclus le coffre de Spotlight (Réglages Système › Spotlight › « Recherche et confidentialité… » › +,"
 echo "puis choisis le dossier Coffre de ton dossier personnel). Tu peux fermer cette fenêtre."
 marque "fin=ok"
 sleep 1

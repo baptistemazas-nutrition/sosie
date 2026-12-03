@@ -78,7 +78,7 @@ Vérifiées le 2 décembre 2026.
 - Données synthétiques de la base principale du SNDS, 50 patients fictifs ([data.gouv.fr](https://www.data.gouv.fr/datasets/donnees-synthetiques-de-la-base-principales-du-systeme-national-des-donnees-de-sante)).
 - ACRO, issu du projet SACRO ([dépôt](https://github.com/AI-SDC/ACRO)).
 - Gehling et Heinsberg, *Biol Res Nurs*, 2026 (doi:10.1177/10998004261489817) : l'IA écrit et corrige le code sur un jeu synthétique aux mêmes noms et types de variables ; le code tourne ensuite sur les vraies données dans un environnement restreint, sans accès inutile aux fichiers ni au réseau ([article](https://pmc.ncbi.nlm.nih.gov/articles/PMC13791217/)).
-- Apple, exclure un dossier de Spotlight : *Réglages Système › Spotlight › Confidentialité de la recherche* ([guide d'utilisation du Mac](https://support.apple.com/guide/mac-help/mchl1bb43b84/mac)).
+- Apple, exclure un dossier de Spotlight : *Réglages Système › Spotlight › Recherche et confidentialité…* (libellé relevé sur un Mac en français sous macOS 26) ([guide d'utilisation du Mac](https://support.apple.com/guide/mac-help/mchl1bb43b84/mac)).
 
 ## Ce que Sosie ne garantit pas
 
