@@ -168,11 +168,15 @@ cohorte <- data.frame(
   actif = sample(c(TRUE, FALSE, NA), n, TRUE),
   stringsAsFactors = FALSE)
 scores <- data.frame(id = 1:n, score = rnorm(n), stringsAsFactors = FALSE)
-saveRDS(cohorte, "{dest}/cohorte.rds")
-save(cohorte, scores, file = "{dest}/analyses.RData")
+saveRDS(cohorte, "{dest.as_posix()}/cohorte.rds")
+save(cohorte, scores, file = "{dest.as_posix()}/analyses.RData")
 """
-if shutil.which("Rscript"):
-    subprocess.run(["Rscript", "-e", code_r], check=True)
+rscript = shutil.which("Rscript")
+if rscript:
+    script_r = dest.parent / f"{dest.name}_fabrication.R"
+    script_r.write_text(code_r, encoding="utf-8")
+    subprocess.run([rscript, str(script_r)], check=True)
+    script_r.unlink()
 else:
     print("Rscript absent : cohorte.rds et analyses.RData ne sont pas créés")
 print("cohorte fictive écrite dans", dest)

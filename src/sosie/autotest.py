@@ -110,8 +110,12 @@ def lancer():
         pyreadstat.write_xport(df, str(formats / "q.xpt"))
         pyreadr.write_rds(str(formats / "q.rds"), df)
         df.to_json(formats / "q.json", orient="records")
-        with sqlite3.connect(formats / "q.sqlite") as cx:
+        cx = sqlite3.connect(formats / "q.sqlite")
+        try:
             df.to_sql("q", cx, index=False)
+            cx.commit()
+        finally:
+            cx.close()
         sortie = Path(tmp) / "formats_sosie"
         for chemin, rel in lister_fichiers(formats):
             try:
