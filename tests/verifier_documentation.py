@@ -38,10 +38,13 @@ INTERDITS = {
     "confidentialité de la recherche": "dans Réglages Système › Spotlight, le bouton s'appelle « Recherche et confidentialité… »",
 }
 OBLIGATOIRES = {
-    "LISEZMOI.md": ["Ouvrir quand même", "Recherche et confidentialité", "--internet"],
-    "docs/index.html": ["Ouvrir quand même", "Recherche et confidentialité"],
-    "macos/mode-emploi.html": ["Recherche et confidentialité"],
+    "LISEZMOI.md": ["Ouvrir quand même", "Recherche et confidentialité", "--internet", "Exclure le coffre de Spotlight",
+                    "Exécuter quand même", "sosie seance", "Accès refusé", "Assistant › None"],
+    "docs/index.html": ["Ouvrir quand même", "Recherche et confidentialité", "Exécuter quand même", "Windows"],
+    "macos/mode-emploi.html": ["Recherche et confidentialité", "Assistant › None", "Windows"],
+    "README.md": ["windows/installer.ps1", "macos/installer-en-ligne.sh"],
 }
+LIGNES_INSTALLATION = {"macos/installer-en-ligne.sh", "windows/installer.ps1"}
 TAMPONS = {"t-ok": OK, "t-revoir": REVOIR, "t-bloque": BLOQUE, "t-voir": VOIR}
 
 echecs = []
@@ -330,7 +333,23 @@ def verifier_donnees_illisibles():
                  f"un fichier jamais reproduit dans le sosie (JSON non tabulaire) ne bloque rien : table1.csv classé {r['statut']}")
 
 
+def verifier_installation_en_une_ligne():
+    print("== Installation en une ligne : les fichiers téléchargés existent")
+    motif = re.compile(r"https://raw\.githubusercontent\.com/baptistemazas-nutrition/sosie/main/([\w./-]+)")
+    for rel in DOCS:
+        cites = set(motif.findall(lire(rel)))
+        for chemin in sorted(cites):
+            controle((DEPOT / chemin).is_file(), f"{rel} : {chemin} existe dans le dépôt")
+        if rel in ("README.md", "LISEZMOI.md", "docs/index.html", "docs/mode-emploi-complet.html"):
+            controle(LIGNES_INSTALLATION <= cites, f"{rel} : installation en une ligne pour Mac et pour Windows")
+    amorce = (DEPOT / "windows" / "installer.ps1").read_bytes()
+    controle(all(o < 128 for o in amorce), "windows/installer.ps1 en ASCII (lu sans erreur d'accents par « irm | iex »)")
+    for rel in ("windows/Installer Sosie.ps1", "windows/sosie-app.ps1", "tests/verifier_application_windows.ps1"):
+        controle((DEPOT / rel).read_bytes().startswith(b"\xef\xbb\xbf"), f"{rel} : UTF-8 avec BOM, accents lus par Windows PowerShell")
+
+
 verifier_versions()
+verifier_installation_en_une_ligne()
 verifier_commandes()
 verifier_menu()
 verifier_formulations()

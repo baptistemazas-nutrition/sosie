@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import DOSSIER_DONNEES, DOSSIER_VERIFIES, ErreurSosie, cle_nom
+from .config import DOSSIER_DONNEES, DOSSIER_VERIFIES, ErreurSosie, cle_nom, commande_ouvrir_texte
 from .execution import MANIFESTE_EXECUTION
 from .listes import MOTS_COURANTS
 from .formats import destination_de, est_manquant, fichier_ignore, format_de, lire_fichier, lister_fichiers
@@ -1293,13 +1293,13 @@ def conseils(r, seuil, dossier=None):
                     "normal. S'il s'agit d'un résultat, retire du script les identifiants, noms et dates de naissance.")
         return "Retire du script les identifiants, noms et dates de naissance (ce fichier ne peut pas être forcé)."
     if r["statut"] == VOIR:
-        return f"Ouvre-le (open {chemin}) et vérifie-le toi-même, puis : sosie verifier --forcer {r['fichier']}"
+        return f"Ouvre-le ({commande_ouvrir_texte(chemin, False)}) et vérifie-le toi-même, puis : sosie verifier --forcer {r['fichier']}"
     if r["statut"] != REVOIR or c is None:
         return ""
     morceaux = []
     journal = Path(r["fichier"]).name == "journal.txt"
     if journal and c.rares and not (c.petits or c.individuels or c.extremes or c.faibles):
-        return (f"Lis-le (open -e {chemin}) : s'il ne contient que le message d'erreur, sans donnée, force-le : "
+        return (f"Lis-le ({commande_ouvrir_texte(chemin)}) : s'il ne contient que le message d'erreur, sans donnée, force-le : "
                 "sosie verifier --forcer journal.txt")
     if c.petits:
         morceaux.append(f"masque les effectifs < {seuil} dans le script (ex. « <{seuil} ») ou regroupe des modalités")
@@ -1311,7 +1311,7 @@ def conseils(r, seuil, dossier=None):
     if c.faibles:
         morceaux.append("vérifie que les valeurs signalées ne sont pas des noms ou des identifiants")
     if c.partiel or c.revoir:
-        morceaux.append(f"ouvre-le (open {chemin}) et vérifie-le toi-même")
+        morceaux.append(f"ouvre-le ({commande_ouvrir_texte(chemin, False)}) et vérifie-le toi-même")
     return capitaliser(" ; ".join(morceaux)) + "." if morceaux else ""
 
 

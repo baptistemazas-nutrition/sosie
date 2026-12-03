@@ -2,8 +2,11 @@
 
 Chaque promesse du [site](https://baptistemazas-nutrition.github.io/sosie/), du README et des modes d'emploi est
 reprise ici, avec le code qui la tient et le contrôle automatique qui la vérifie. Les contrôles tournent dans
-GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et sur deux Mac pour chaque pull request
-(Apple silicon avec la dernière version de macOS, Intel avec macOS 15) : installation complète, application, bac à sable. Dernière relecture complète : 2 décembre 2026, version 1.3.2.
+GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et pour chaque pull request sur deux Mac
+(Apple silicon avec la dernière version de macOS, Intel avec macOS 15 : installation complète et en une ligne,
+application, bac à sable) et sur un PC Windows (dernière version de Windows Server, avec Windows PowerShell 5.1 :
+installation en une ligne sans droits d'administrateur, application, verrou, détection des IA). Dernière relecture
+complète : 3 décembre 2026, version 1.4.0.
 
 Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_essai.py`, `sosie autotest`).
 
@@ -15,11 +18,16 @@ Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_e
 | Sosie l'ouvre le temps de ses actions, puis le referme | `src/sosie/cli.py` : `main`, `besoin_du_coffre` | mêmes contrôles ; `tests/verifier_application.sh` vérifie le coffre fermé après chaque action de l'application |
 | Un fichier témoin permet de tester la protection | `src/sosie/config.py` : `creer_temoin` | installation : `temoin=present` ; `tests/lancer_tests.sh` : témoin illisible coffre fermé |
 
+| Sur Windows, le coffre est fermé à clé par ses droits d'accès (accès réservé au système, plus aucun droit pour ton compte, IA comprises) et exclu de la recherche Windows ; les fichiers rangés dans le coffre héritent de ce verrou | `src/sosie/config.py` : `verrouiller_windows`, `deverrouiller_windows`, `marquer_non_indexe` ; `windows/sosie-app.ps1` : `Reinitialiser-Droits` | `sosie autotest` (coffre fermé illisible puis rouvert lisible) ; installation Windows : `coffre_ferme=oui`, `coffre_lisible=non`, `recherche_windows=exclue` ; `tests/verifier_application_windows.ps1` (données déplacées dans le coffre illisibles une fois fermé) |
+| Si la fenêtre est fermée pendant une action de Sosie, le coffre se referme | `src/sosie/cli.py` : `main` (signaux) ; `src/sosie/config.py` : `surveiller_fermeture_console` (Windows) | lecture du code |
+
 ## Les IA
 
 | Promesse | Code | Contrôle |
 |---|---|---|
 | Les commandes qui touchent aux vraies données refusent de tourner quand une IA les lance : `configurer`, `projet`, `creer` (sauf `--depuis-schema`, sans vraie donnée), `executer`, `verifier`, `schema`, `pseudonymiser`, `reidentifier`, `desinstaller`, `coffre ouvrir`, `coffre projets`. Restent permises, car elles n'ouvrent pas le coffre : `etat`, `coffre`, `coffre fermer`, `autotest` | `src/sosie/config.py` : `dans_une_ia`, `refuser_si_ia` ; appels dans `src/sosie/cli.py` | `tests/verifier_verrou.py` (IA reconnues par leurs variables et par les programmes parents) ; `tests/lancer_tests.sh` (Codex, Gemini, Cursor, Copilot, OpenCode : coffre et exécution refusés) ; installation : `refus_autres_ia=oui` |
+| Les IA sont reconnues sur Mac, Windows et Linux : variables d'environnement (dont `AI_AGENT`, posée par VS Code pour son agent), programmes parents (Claude Code, Codex, Gemini CLI, Cursor, Copilot, Aider, ChatGPT…), y compris écrits en JavaScript | `src/sosie/config.py` : `ia_detectee`, `ancetre_ia`, `ancetres` | `tests/verifier_verrou.py` (sous Linux, sur Mac et sur Windows ; paquet `@openai/codex` lancé par node) ; installation : `refus_autres_ia=oui` |
+| Une commande qui ouvre le coffre, lancée depuis un éditeur où une IA peut taper des commandes ou par un programme sans terminal, demande une confirmation dans une fenêtre ; sans réponse, c'est refusé | `src/sosie/config.py` : `origine_commande`, `confirmation_requise`, `fenetre_confirmation`, `exiger_confirmation` | `tests/verifier_verrou.py` (commande venue de VS Code : confirmation demandée) ; `tests/verifier_application_windows.ps1` (fenêtre sans réponse : refus) |
 | Consignes pour l'IA dans `CLAUDE.md` (Claude Code), `GEMINI.md` (Gemini CLI) et `AGENTS.md` (Codex, Cursor, GitHub Copilot) | `src/sosie/cli.py` : `ecrire_consignes` | `tests/verifier_verrou.py` (création, mise à jour, seuil repris) ; `tests/lancer_tests.sh` ; installation : `consignes_ia=oui` |
 | Avec Claude Code : règles d'interdiction et bac à sable de macOS | `src/sosie/cli.py` : `proteger_claude` ; `src/sosie/config.py` | installation : réglages relevés dans le journal (`claude_sandbox`, `claude_regles_coffre`) et, si Claude Code est installé, essai réel de lecture du témoin (`claude_protection`) |
 
@@ -40,6 +48,8 @@ Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_e
 | Sur Mac, bac à sable de macOS : le script ne peut ni écrire dans le dossier du projet, ni relire le sosie | `src/sosie/execution.py` : `profil_sbpl`, `essai_bac_a_sable`, `bac_a_sable_mac` | `tests/verifier_bac_a_sable.py` (sur Mac) ; `sosie autotest` sur Mac |
 | Sur Mac, Internet est coupé pour le script ; les connexions locales (R en parallèle, Jupyter) restent permises ; `--internet` l'autorise, avec un avertissement | `src/sosie/execution.py` : `RESEAU_SBPL`, `internet_bloque`, `bac_a_sable_mac` ; `src/sosie/cli.py` : `cmd_executer`, `diagnostiquer_echec` | `tests/verifier_bac_a_sable.py` (connexion extérieure refusée par macOS, résolution des noms de domaine et prises Unix refusées, connexion locale permise par adresse et par le nom `localhost`, et l'inverse avec `--internet`) ; installation : `essai_internet_coupe=oui` (un vrai script, lancé par `sosie executer`, tente de sortir) ; `sosie autotest` sur Mac |
 | Dans ce bac à sable, les outils d'analyse fonctionnent : script R, R en parallèle (`makeCluster`), Python avec `multiprocessing`, documents Quarto avec R ou avec Python (Jupyter), R Markdown ; un téléchargement est refusé et Sosie explique pourquoi ; `--internet` le permet, avec un avertissement | `src/sosie/execution.py` : `commande_pour`, `environnement_execution` | `tests/verifier_documents.sh` (sur Mac, avec R, Pandoc et Quarto installés) ; installation : `essai_executer_R=0` |
+| Sur Windows (ni bac à sable ni coupure d'Internet), Sosie cherche avant le lancement les accès à Internet du script et demande confirmation ; il surveille le projet et les dossiers personnels pendant l'exécution | `src/sosie/cli.py` : `controler_internet`, `appels_internet` ; `src/sosie/execution.py` : `ecritures_exterieures`, `mettre_en_quarantaine` | installation Windows : `essai_internet_signale=oui` |
+| Séance sans IA : copie de travail dans le coffre (scripts et vraies données aux noms du sosie), projet RStudio sans `.RData`, outils d'IA ouverts et assistant de RStudio signalés, coffre refermé à la fin | `src/sosie/execution.py` : `preparer_seance` ; `src/sosie/cli.py` : `cmd_seance` ; `src/sosie/config.py` : `outils_ia_ouverts`, `assistant_rstudio` | installation : `essai_seance=0`, `essai_seance_donnees=oui` (Mac et Windows) ; `tests/verifier_application_windows.ps1` |
 | Si macOS refuse ce bac à sable, Sosie le dit avant de lancer le script | `src/sosie/execution.py` : `executer` (messages « Isolement macOS indisponible », « Internet n'a pas pu être coupé ici ») | lecture du code |
 
 ## La vérification des résultats
@@ -56,6 +66,8 @@ Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_e
 |---|---|---|
 | Chaque choix du menu lance une action qui existe | `macos/Sosie.applescript`, `macos/sosie-app.sh` | `tests/verifier_documentation.py` (toutes les actions appelées sont définies) ; installation : `application=ok` (application compilée et installée) |
 | Les actions fonctionnent de bout en bout : nouveau projet (copier ou déplacer la base), ajout de données, script sur les vraies données, vérification, état, sosie refait, données d'exemple, liste des projets | `macos/sosie-app.sh` | `tests/verifier_application.sh` (sur Mac, données fictives) |
+| Application Windows : mêmes actions que sur Mac (nouveau projet en copiant ou déplaçant la base, ajout de données, script sur les vraies données, vérification, état, sosie refait, données d'exemple, séance sans IA), coffre fermé après chacune | `windows/sosie-app.ps1` | `tests/verifier_application_windows.ps1` (syntaxe, accents lisibles par Windows PowerShell, chaque action de bout en bout) |
+| Installation en une ligne, sans alerte de sécurité ni droits d'administrateur | `macos/installer-en-ligne.sh` ; `windows/installer.ps1`, `windows/Installer Sosie.ps1` | GitHub Actions : installation en une ligne sur Mac et sur Windows (archive locale identique à celle de GitHub) |
 | « Réparer ou mettre à jour sosie » installe la dernière version : par git si le dossier d'installation est un clone, sinon en la téléchargeant sur GitHub ; sans Internet, la version installée est réparée | `macos/sosie-app.sh` : `action_reparer`, `telecharger_version` | `tests/verifier_application.sh` (téléchargement et décompression de la dernière version) ; installation complète sur Mac |
 
 ## La documentation et le site
@@ -85,7 +97,8 @@ Vérifiées le 2 décembre 2026.
 - Sosie n'est pas une certification d'anonymat : le sosie garde des informations tirées des vraies données (effectifs, plages de valeurs, modalités fréquentes) ; son usage se valide avec ton DPO.
 - La vérification repose sur des règles : elle peut manquer une valeur identifiante transformée (recodée, tronquée), et le « secret secondaire » (une case masquée qui se recalcule) reste à ta charge. Les images et documents (👁) ne sont pas vérifiés automatiquement.
 - Le verrou du coffre protège des erreurs, pas d'un programme décidé à le contourner : un logiciel lancé avec ton compte peut remettre les droits du coffre. Les programmes du système (sauvegardes Time Machine, logiciels de sécurité gérés par l'hôpital) peuvent le lire : chiffre tes sauvegardes.
+- Sur Windows, ni bac à sable ni coupure d'Internet : le contrôle des accès à Internet lit le code du script et repère les cas courants, pas un script écrit pour le tromper. Un programme lancé en administrateur peut reprendre la main sur le coffre (comme `sudo` sur Mac).
 - La coupure d'Internet et le bac à sable n'existent que sur Mac. Si macOS refuse le bac à sable, le script tourne quand même, avec un avertissement ; `--internet` rouvre l'accès à Internet. Les prises Unix étant refusées, un script qui en dépend (rare : `multiprocessing.Manager` en Python) échoue sans `--internet`.
 - Sur Linux, l'outil sert aux tests : pas de bac à sable, pas de coupure d'Internet.
 - Un fichier du coffre que Sosie ne sait pas lire (JSON non tabulaire, fichier vide…) n'est ni reproduit dans le sosie ni comparé aux résultats ; la fiche du sosie le signale.
-- Les contrôles automatiques tournent sur les Mac de GitHub (dernière version de macOS sur Apple silicon, macOS 15 sur Intel), pas sur chaque version depuis macOS 12.
+- Les contrôles automatiques tournent sur les Mac de GitHub (dernière version de macOS sur Apple silicon, macOS 15 sur Intel) et sur Windows Server, pas sur chaque version depuis macOS 12 ni sur Windows 10 et 11 eux-mêmes : la fenêtre de confirmation et le lanceur graphique ne sont essayés qu'à la main.

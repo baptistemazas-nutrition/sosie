@@ -89,6 +89,9 @@ if [ -d "/Applications/Visual Studio Code.app" ] || [ -d "$HOME/Applications/Vis
 CLAUDE_CLI="$(command -v claude 2>/dev/null)"
 if [ -n "$CLAUDE_CLI" ]; then marque "claude_cli=$CLAUDE_CLI"; else marque "claude_cli=absent"; fi
 
+if [ -f "$HOME/.Rprofile" ]; then marque "rprofile=present"; else marque "rprofile=absent"; fi
+if [ -f "$HOME/.Renviron" ]; then marque "renviron=present"; else marque "renviron=absent"; fi
+
 etape "4/4 Essai complet sur des données fictives"
 NOM="ESSAI_INSTALLATION_SOSIE"
 ESSAI="$(mktemp -d "${TMPDIR:-/tmp}/sosie-essai.XXXXXX")"
@@ -125,16 +128,35 @@ with open("resultats/traitements.csv", "w", encoding="utf-8", newline="") as f:
         w.writerow([k, v])
 print("Lignes lues :", len(lignes))
 PEOF
+montrer_journal() {
+  local derniere
+  "$SOSIE" coffre ouvrir --silencieux
+  derniere="$(find "$COFFRE_ESSAI/executions" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)"
+  if [ -n "$derniere" ] && [ -f "$derniere/journal.txt" ]; then
+    echo "--- fin du journal de l'essai (données fictives)"
+    tail -n 25 "$derniere/journal.txt"
+  fi
+  "$SOSIE" coffre fermer --silencieux
+}
 if command -v Rscript >/dev/null 2>&1; then
   "$SOSIE" executer scripts/essai.R
-  marque "essai_executer_R=$?"
+  code=$?
+  marque "essai_executer_R=$code"
+  if [ "$code" != 0 ]; then montrer_journal; fi
   "$SOSIE" verifier
   marque "essai_verifier_R=$?"
 fi
 "$SOSIE" executer scripts/essai.py
-marque "essai_executer_py=$?"
+code=$?
+marque "essai_executer_py=$code"
+if [ "$code" != 0 ]; then montrer_journal; fi
 "$SOSIE" verifier
 marque "essai_verifier_py=$?"
+"$SOSIE" seance --laisser-ouvert
+marque "essai_seance=$?"
+"$SOSIE" coffre ouvrir --silencieux
+if find "$COFFRE_ESSAI/seances" -name "patients.csv" 2>/dev/null | grep -q .; then marque "essai_seance_donnees=oui"; else marque "essai_seance_donnees=NON"; fi
+"$SOSIE" coffre fermer --silencieux
 cat > scripts/essai_internet.py <<'IEOF'
 import errno
 import socket
@@ -182,8 +204,8 @@ etape "Terminé"
 mkdir -p "$HOME/Library/Logs"
 cp "$JOURNAL" "$HOME/Library/Logs/Sosie-installation.txt" 2>/dev/null
 echo "Installation terminée : ouvre l'application Sosie (Dock, ou ⌘ Espace puis « Sosie »)."
-echo "À faire une fois : exclus le coffre de Spotlight (Réglages Système › Spotlight › « Recherche et confidentialité… » › +,"
-echo "puis choisis le dossier Coffre de ton dossier personnel). Tu peux fermer cette fenêtre."
+echo "À faire une fois : exclus le coffre de Spotlight (Sosie › « Exclure le coffre de Spotlight »)."
+echo "Tu peux fermer cette fenêtre."
 marque "fin=ok"
 sleep 1
 if [ -t 0 ] && [ -z "${CI:-}" ]; then

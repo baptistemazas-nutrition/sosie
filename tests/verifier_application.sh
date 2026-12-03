@@ -102,6 +102,20 @@ app exemple "$PARENT" || echouer "Essayer avec des données d'exemple"
 ferme || echouer "coffre ouvert après l'exemple"
 bien "projet d'exemple prêt"
 
+echo "== Travailler sur les vraies données, sans IA"
+case "$(app rstudio)" in oui|non) ;; *) echouer "détection de RStudio" ;; esac
+app seance "$RACINE" dossier || echouer "séance sur les vraies données"
+ferme || echouer "coffre ouvert après la séance"
+"$SOSIE" coffre ouvrir --silencieux
+copie="$(find "$COFFRE/$NOM/seances" -name "*.Rproj" 2>/dev/null | head -n 1)"
+if [ -z "$copie" ] || ! grep -q "SaveWorkspace: No" "$copie"; then
+  "$SOSIE" coffre fermer --silencieux
+  echouer "séance : projet RStudio absent ou enregistrant .RData"
+fi
+find "$COFFRE/$NOM/seances" -path "*/donnees/*" -type f | grep -q . || { "$SOSIE" coffre fermer --silencieux; echouer "séance : vraies données absentes"; }
+"$SOSIE" coffre fermer --silencieux
+bien "copie de travail préparée dans le coffre, coffre refermé"
+
 echo "== Téléchargement de la dernière version (Réparer ou mettre à jour)"
 source_telechargee="$(app telecharger)" || echouer "téléchargement de la dernière version"
 [ -f "$source_telechargee/Installer Sosie.command" ] || echouer "archive téléchargée incomplète"

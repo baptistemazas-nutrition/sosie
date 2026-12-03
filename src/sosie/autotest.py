@@ -140,14 +140,20 @@ def lancer():
         (faux / "projet" / "vraies.csv").write_text("id;nom\n1;NOMREEL\n", encoding="utf-8")
         fermer_coffre(faux, forcer=True)
         ferme = coffre_ferme(faux)
+        racine_unix = sys.platform != "win32" and os.geteuid() == 0
         lisible = True
-        if ferme and os.geteuid() != 0:
+        if ferme and not racine_unix:
             try:
                 (faux / "projet" / "vraies.csv").read_text(encoding="utf-8")
             except PermissionError:
                 lisible = False
         ouvrir_coffre(faux)
-        controle(ferme and (not lisible or os.geteuid() == 0), "coffre fermé à clé : illisible pour les autres programmes")
+        controle(ferme and (not lisible or racine_unix), "coffre fermé à clé : illisible pour les autres programmes")
+        try:
+            relu = "NOMREEL" in (faux / "projet" / "vraies.csv").read_text(encoding="utf-8")
+        except OSError:
+            relu = False
+        controle(relu, "coffre rouvert par sosie : de nouveau lisible")
         if sys.platform == "darwin":
             from .execution import bac_a_sable_mac
 

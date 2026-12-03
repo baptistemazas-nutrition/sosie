@@ -9,6 +9,10 @@ on:
         description: "Tester aussi l'installation complète sur macOS (application comprise)"
         type: boolean
         default: true
+      windows:
+        description: "Tester aussi l'installation complète sur Windows (application comprise)"
+        type: boolean
+        default: true
 
 jobs:
   linux:
@@ -22,7 +26,7 @@ jobs:
       - name: Analyse statique
         run: |
           ~/.local/bin/uv tool run pyflakes src tests outils
-          shellcheck -s bash macos/sosie-app.sh macos/construire_app.sh "Installer Sosie.command" "macos/Reconstruire l'application.command" tests/lancer_tests.sh tests/verifier_application.sh tests/verifier_documents.sh
+          shellcheck -s bash macos/sosie-app.sh macos/construire_app.sh macos/installer-en-ligne.sh "Installer Sosie.command" "macos/Reconstruire l'application.command" tests/lancer_tests.sh tests/verifier_application.sh tests/verifier_documents.sh
           shellcheck -s sh installer.sh
       - name: R (fichiers .rds et .RData des tests)
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends r-base-core
@@ -59,7 +63,7 @@ jobs:
         run: |
           j=journaux/installation.txt
           grep '^RESULTAT' "$j"
-          for attendu in "installation=0" "accents=ok" "signature=ok" "essai_creer=0" "essai_executer_py=0" "essai_internet_coupe=oui" "essai_fuite_noms=aucune" "essai_fuite_ids=aucune" "essai_liste_bloquee=oui" "essai_nettoye=oui" "coffre_ferme=oui" "coffre_lisible=non" "refus_autres_ia=oui" "consignes_ia=oui" "coffre_ferme_apres_essai=oui" "fin=ok"; do
+          for attendu in "installation=0" "accents=ok" "signature=ok" "essai_creer=0" "essai_executer_py=0" "essai_internet_coupe=oui" "essai_fuite_noms=aucune" "essai_fuite_ids=aucune" "essai_liste_bloquee=oui" "essai_nettoye=oui" "coffre_ferme=oui" "coffre_lisible=non" "refus_autres_ia=oui" "consignes_ia=oui" "coffre_ferme_apres_essai=oui" "essai_seance=0" "essai_seance_donnees=oui" "fin=ok"; do
             grep -q "^RESULTAT $attendu" "$j" || { echo "Manquant : $attendu"; exit 1; }
           done
           grep -q "^RESULTAT application=ok" "$j"
@@ -75,3 +79,78 @@ jobs:
         run: bash tests/verifier_documents.sh
       - name: Non-régression et cohérence de la documentation
         run: bash tests/lancer_tests.sh
+      - name: Installation en une ligne, comme sur le site (archive locale)
+        if: matrix.systeme == 'macos-latest'
+        env:
+          SOSIE_SANS_DOCK: "1"
+          SOSIE_SANS_TEST_CLAUDE: "1"
+        run: |
+          dossier="$(mktemp -d)"
+          mkdir "$dossier/sosie-main"
+          git archive HEAD | tar -x -C "$dossier/sosie-main"
+          (cd "$dossier" && zip -qr sosie.zip sosie-main)
+          SOSIE_ARCHIVE="$dossier/sosie.zip" bash macos/installer-en-ligne.sh < /dev/null
+          j="$HOME/Library/Application Support/Sosie/sosie-main/journaux/installation.txt"
+          grep '^RESULTAT' "$j"
+          for attendu in "installation=0" "essai_executer_py=0" "coffre_ferme_apres_essai=oui" "fin=ok"; do
+            grep -q "^RESULTAT $attendu" "$j" || { echo "Manquant : $attendu"; exit 1; }
+          done
+
+  windows:
+    name: Installation complète et application sur Windows
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+      - name: R
+        uses: r-lib/actions/setup-r@v2
+      - name: Archive locale, comme le téléchargement depuis GitHub
+        run: |
+          $dossier = Join-Path $env:RUNNER_TEMP "archive"
+          New-Item -ItemType Directory -Force -Path "$dossier\sosie-main" | Out-Null
+          git archive --format=zip -o "$dossier\depot.zip" HEAD
+          Expand-Archive -LiteralPath "$dossier\depot.zip" -DestinationPath "$dossier\sosie-main"
+          Compress-Archive -Path "$dossier\sosie-main" -DestinationPath "$env:RUNNER_TEMP\sosie.zip"
+      - name: Installation en une ligne (Windows PowerShell, sans droits administrateur)
+        shell: powershell
+        env:
+          SOSIE_SANS_TEST_CLAUDE: "1"
+        run: |
+          $env:SOSIE_ARCHIVE = Join-Path $env:RUNNER_TEMP "sosie.zip"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows\installer.ps1
+          exit $LASTEXITCODE
+      - name: Journal
+        if: always()
+        run: Get-Content -LiteralPath "$env:LOCALAPPDATA\Sosie\journaux\installation.txt" -Encoding UTF8
+      - name: Contrôles
+        run: |
+          $j = Get-Content -LiteralPath "$env:LOCALAPPDATA\Sosie\journaux\installation.txt" -Encoding UTF8
+          $j | Where-Object { $_ -like "RESULTAT *" }
+          $attendus = @("installation=0", "autotest=0", "raccourci_bureau=oui", "raccourci_menu=oui", "application=ok", "coffre_ferme=oui", "coffre_lisible=non", "refus_autres_ia=oui", "temoin=present", "recherche_windows=exclue", "coffre_ferme_apres_ouverture=oui", "claude_bac_a_sable=absent", "consignes_ia=oui", "essai_projet=0", "essai_creer=0", "essai_executer_R=0", "essai_verifier_R=0", "essai_executer_py=0", "essai_verifier_py=0", "essai_seance=0", "essai_seance_donnees=oui", "essai_internet_signale=oui", "essai_liste_bloquee=oui", "essai_fuite_noms=aucune", "essai_fuite_ids=aucune", "coffre_ferme_apres_essai=oui", "essai_nettoye=oui", "fin=ok")
+          $manquants = @($attendus | Where-Object { $a = $_; -not ($j | Where-Object { $_ -like "RESULTAT $a*" }) })
+          if ($manquants.Count -gt 0) { Write-Host "Manquants : $($manquants -join ', ')"; exit 1 }
+      - name: Toutes les actions de l'application Windows, sur des données fictives
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\verifier_application_windows.ps1
+          exit $LASTEXITCODE
+      - name: Verrou du coffre, IA détectées, confirmation, consignes
+        run: |
+          $py = Join-Path $env:APPDATA "uv\tools\sosie\Scripts\python.exe"
+          & $py tests\verifier_verrou.py
+          exit $LASTEXITCODE
+      - name: Non-régression sur une cohorte fictive
+        run: |
+          $py = Join-Path $env:APPDATA "uv\tools\sosie\Scripts\python.exe"
+          $tmp = Join-Path $env:RUNNER_TEMP "cohorte"
+          $env:PYTHONPATH = "src"
+          & $py tests\fabriquer_donnees_essai.py "$tmp\vraies"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py -m sosie creer --source "$tmp\vraies" --destination "$tmp\sosie" --graine 3
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py tests\verifier_sosie.py "$tmp\vraies" "$tmp\sosie"
+          exit $LASTEXITCODE

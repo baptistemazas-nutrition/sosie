@@ -11,7 +11,8 @@ import time
 import unicodedata
 from pathlib import Path
 
-from .config import DOSSIER_DONNEES, DOSSIER_RESULTATS, DOSSIER_VERIFIES, ErreurSosie, chemin_coffre, cle_nom, proteger_dossier
+from .config import (DOSSIER_DONNEES, DOSSIER_RESULTATS, DOSSIER_VERIFIES, ErreurSosie, chemin_coffre, cle_nom,
+                     proteger_dossier, sur_windows)
 from .formats import destination_de, ecrire_fichier, fichier_ignore, format_de, lire_fichier, lister_fichiers, r_chaine, trouver_rscript
 
 EXCLUS = {
@@ -52,11 +53,29 @@ def sans_accents_cle(nom):
     return "".join(c for c in s if not unicodedata.combining(c)).casefold()
 
 
+def dossiers_programmes_windows():
+    bases = []
+    for variable in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"):
+        valeur = os.environ.get(variable)
+        if valeur:
+            base = Path(valeur) / "Programs" if variable == "LOCALAPPDATA" else Path(valeur)
+            if base not in bases:
+                bases.append(base)
+    return bases
+
+
 def trouver_quarto():
-    candidats = [shutil.which("quarto"), "/opt/homebrew/bin/quarto", "/usr/local/bin/quarto",
-                 "/Applications/quarto/bin/quarto", str(Path.home() / "Applications/quarto/bin/quarto"),
-                 "/Applications/RStudio.app/Contents/Resources/app/quarto/bin/quarto",
-                 "/Applications/Positron.app/Contents/Resources/app/quarto/bin/quarto"]
+    if sur_windows():
+        candidats = [shutil.which("quarto")]
+        for base in dossiers_programmes_windows():
+            candidats += [str(base / "Quarto" / "bin" / "quarto.exe"),
+                          str(base / "RStudio" / "resources" / "app" / "bin" / "quarto" / "bin" / "quarto.exe"),
+                          str(base / "Positron" / "resources" / "app" / "quarto" / "bin" / "quarto.exe")]
+    else:
+        candidats = [shutil.which("quarto"), "/opt/homebrew/bin/quarto", "/usr/local/bin/quarto",
+                     "/Applications/quarto/bin/quarto", str(Path.home() / "Applications/quarto/bin/quarto"),
+                     "/Applications/RStudio.app/Contents/Resources/app/quarto/bin/quarto",
+                     "/Applications/Positron.app/Contents/Resources/app/quarto/bin/quarto"]
     for c in candidats:
         if c and Path(c).exists():
             return c
@@ -69,18 +88,34 @@ def python_utilisable(chemin):
             return subprocess.run(["/usr/bin/xcode-select", "-p"], capture_output=True, timeout=10).returncode == 0
         except Exception:
             return False
+    if sur_windows() and "windowsapps" in str(chemin).casefold():
+        return False
     return True
 
 
-def trouver_python(racine):
-    if racine is not None:
-        for candidat in [racine / ".venv" / "bin" / "python", racine / "venv" / "bin" / "python"]:
-            if candidat.exists():
-                return str(candidat)
-    for nom in ("python3", "python"):
+def environnement_python(racine):
+    if racine is None:
+        return None
+    for nom in (".venv", "venv"):
+        dossier = Path(racine) / nom
+        binaires = dossier / ("Scripts" if sur_windows() else "bin")
+        python = binaires / ("python.exe" if sur_windows() else "python")
+        if python.exists():
+            return dossier, binaires, python
+    return None
+
+
+def trouver_python(racine, repli=True):
+    environnement = environnement_python(racine)
+    if environnement:
+        return str(environnement[2])
+    noms = ("python", "python3", "py") if sur_windows() else ("python3", "python")
+    for nom in noms:
         c = shutil.which(nom)
         if c and python_utilisable(c):
             return c
+    if repli and sys.executable and Path(sys.executable).exists():
+        return sys.executable
     return None
 
 
@@ -120,7 +155,10 @@ def commande_pour(element, arguments, racine):
             raise ErreurSosie("Python est introuvable pour tes scripts : crée l'environnement du projet (uv venv) ou installe Python.")
         return [python, rel, *arguments], rel
     if extension == ".sh":
-        return ["bash", rel, *arguments], rel
+        bash = shutil.which("bash")
+        if not bash:
+            raise ErreurSosie("bash est introuvable sur cet ordinateur : écris le script en R ou en Python.")
+        return [bash, rel, *arguments], rel
     if extension == ".rmd":
         rscript = trouver_rscript()
         if rscript:
@@ -293,7 +331,11 @@ def copier_projet(racine, destination):
     for element in sorted(racine.iterdir()):
         rel = element.relative_to(racine)
         if element.name in LIENS and element.is_dir():
-            os.symlink(element.resolve(), destination / element.name, target_is_directory=True)
+            if not sur_windows():
+                os.symlink(element.resolve(), destination / element.name, target_is_directory=True)
+            elif element.name == "renv":
+                shutil.copytree(element, destination / element.name,
+                                ignore=shutil.ignore_patterns("library", "staging", "sandbox", "local", "python"))
             continue
         if nom_exclu(element.name):
             continue
@@ -530,6 +572,18 @@ def creer_dossier_execution(base, etiquette):
     raise ErreurSosie("Impossible de créer le dossier de l'exécution (trop d'exécutions simultanées ?).")
 
 
+def chemin_court_windows(chemin):
+    try:
+        import ctypes
+
+        tampon = ctypes.create_unicode_buffer(1024)
+        if ctypes.windll.kernel32.GetShortPathNameW(str(chemin), tampon, 1024):
+            return Path(tampon.value)
+    except Exception:
+        pass
+    return Path(chemin)
+
+
 def dossier_temporaire(coffre):
     base = Path(coffre) / ".tmp"
     base.mkdir(parents=True, exist_ok=True)
@@ -537,6 +591,8 @@ def dossier_temporaire(coffre):
     reel = Path(tempfile.mkdtemp(prefix="x", dir=base))
     if not any(c.isspace() for c in str(reel)):
         return reel, reel, None
+    if sur_windows():
+        return chemin_court_windows(reel), reel, None
     systeme = Path(tempfile.gettempdir())
     lien = systeme / f"sosie_{reel.name}"
     try:
@@ -563,9 +619,20 @@ def etat_fichiers(dossier):
 
 def ecritures_exterieures(debut, exclure, larges=False):
     maison = Path.home()
-    zones = [(maison, 0, False, ()), (Path("/tmp"), 1, True, ("claude",))]
+    zones = [(maison, 0, False, ())]
+    if sur_windows():
+        zones.append((Path(tempfile.gettempdir()), 1, True, ("claude",)))
+    else:
+        zones.append((Path("/tmp"), 1, True, ("claude",)))
     if larges:
-        zones += [(maison / n, 2, False, ()) for n in ("Desktop", "Bureau", "Documents", "Downloads")]
+        bases = [maison]
+        if sur_windows():
+            for variable in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+                valeur = os.environ.get(variable)
+                if valeur and Path(valeur) not in bases:
+                    bases.append(Path(valeur))
+        for base in bases:
+            zones += [(base / n, 2, False, ()) for n in ("Desktop", "Bureau", "Documents", "Downloads", "Téléchargements")]
     exclure = [os.path.realpath(e) for e in exclure if e]
     extensions = EXT_DONNEES | EXT_SORTIES_NOUVELLES | {".csv", ".xlsx"}
     trouves, vus = [], set()
@@ -583,7 +650,7 @@ def ecritures_exterieures(debut, exclure, larges=False):
         except OSError:
             return
         for e in entrees:
-            if e.name.startswith(".") or e.name.startswith("sosie_") or e.name == "Library":
+            if e.name.startswith(".") or e.name.startswith("sosie_") or e.name in ("Library", "AppData"):
                 continue
             if ignorer and e.name.lower().startswith(ignorer):
                 continue
@@ -666,13 +733,15 @@ def environnement_execution(racine, dossier, temporaire):
         "TMP": str(temporaire),
         "TEMP": str(temporaire),
     })
-    for nom in (".venv", "venv"):
-        bin_ = Path(racine) / nom / "bin"
-        if (bin_ / "python").exists():
-            environnement["PATH"] = str(bin_) + os.pathsep + environnement.get("PATH", "")
-            environnement["VIRTUAL_ENV"] = str((Path(racine) / nom).resolve())
-            environnement.setdefault("QUARTO_PYTHON", str(bin_ / "python"))
-            break
+    python = environnement_python(racine)
+    if python:
+        dossier_venv, binaires, executable = python
+        environnement["PATH"] = str(binaires) + os.pathsep + environnement.get("PATH", "")
+        environnement["VIRTUAL_ENV"] = str(dossier_venv.resolve())
+        environnement.setdefault("QUARTO_PYTHON", str(executable))
+    if sur_windows() and (Path(racine) / "renv" / "library").is_dir():
+        environnement["RENV_PATHS_LIBRARY"] = str((Path(racine) / "renv" / "library").resolve())
+        environnement["RENV_CONFIG_SANDBOX_ENABLED"] = "FALSE"
     return environnement
 
 
@@ -727,10 +796,14 @@ def executer(racine, config, elements, afficher=False, internet=False):
                 print("⚠ L'isolement macOS ne bloque pas l'accès au projet sur ce Mac : je surveille le projet pendant l'exécution.")
             else:
                 print("⚠ Isolement macOS indisponible : je surveille le dossier du projet pendant l'exécution.")
+        elif sur_windows():
+            print("  Windows ne permet pas d'isoler le script : Sosie surveille le projet et tes dossiers personnels pendant l'exécution.")
         if coupe:
             print("  Internet est coupé pour le script : aucune connexion hors de ton Mac, pas même pour trouver un nom de domaine.")
         elif internet:
             print("⚠ Internet est ouvert au script (--internet) : il pourrait envoyer de vraies données. Relis-le avant.")
+        elif sur_windows():
+            print("  Windows ne permet pas à Sosie de couper Internet : il a vérifié avant que le script n'y fait pas appel.")
         else:
             print("⚠ Internet n'a pas pu être coupé ici : relis le script, il ne doit rien envoyer sur Internet.")
         if not afficher:
@@ -747,7 +820,7 @@ def executer(racine, config, elements, afficher=False, internet=False):
                     break
         deplaces, signales = mettre_en_quarantaine(racine, empreinte, empreinte_projet(racine), dossier, bool(prefixe))
         exterieurs = ecritures_exterieures(debut, [coffre_projet, chemin_coffre(), racine, temporaire_reel],
-                                           larges=mode != "strict" and sys.platform == "darwin")
+                                           larges=mode != "strict")
     finally:
         shutil.rmtree(temporaire_reel, ignore_errors=True)
         if lien is not None:
@@ -767,7 +840,74 @@ def executer(racine, config, elements, afficher=False, internet=False):
     (dossier / MANIFESTE_EXECUTION).write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
     return dossier, code, {"exclus": exclus, "non_copies": non_copies, "conversions": conversions, "quarantaine": deplaces,
                            "signales": signales, "bac_a_sable": bool(prefixe), "isolement": mode, "produits": produits,
-                           "exterieurs": exterieurs, "internet_coupe": coupe}
+                           "exterieurs": exterieurs, "internet_coupe": coupe,
+                           "scripts": [rel for _, rel in commandes if rel],
+                           "rprofile_projet": (Path(racine) / ".Rprofile").exists()}
+
+
+DOSSIER_SEANCES = "seances"
+FICHIER_RPROJ = "seance_vraies_donnees.Rproj"
+RPROJ_SEANCE = ("Version: 1.0\n\nRestoreWorkspace: No\nSaveWorkspace: No\nAlwaysSaveHistory: No\n\n"
+                "EnableCodeIndexing: Yes\nUseSpacesForTab: Yes\nNumSpacesForTab: 2\nEncoding: UTF-8\n")
+LISEZ_MOI_SEANCE = """Séance sur les VRAIES données, dans le coffre de Sosie
+
+Ce dossier contient tes scripts et les vraies données (dossier donnees/, aux mêmes noms que le sosie).
+Ouvre-les avec le logiciel de ton choix (R, RStudio, SPSS, Stata, jamovi, JASP, Python…), sans assistant d'IA.
+Tes scripts lisent donnees/… et écrivent dans resultats/ : tout reste dans le coffre.
+Ne recopie rien de ce que tu vois dans une IA. Pour lui montrer des résultats, lance le script sur les vraies
+données depuis Sosie : les résultats sont contrôlés avant de lui être montrés.
+Quand tu as fini : ferme ton logiciel, puis referme le coffre (Sosie s'en charge, ou « sosie coffre fermer »).
+"""
+
+
+def preparer_seance(racine, config):
+    from .config import verifier_coffre_projet
+
+    coffre_projet = verifier_coffre_projet(racine, config)
+    donnees_reelles = coffre_projet / DOSSIER_DONNEES
+    if not donnees_reelles.exists() or not any(p for p in donnees_reelles.iterdir() if not p.name.startswith(".")):
+        raise ErreurSosie(f"Aucune vraie donnée dans {donnees_reelles}.")
+    dossier = creer_dossier_execution(coffre_projet / DOSSIER_SEANCES, "seance")
+    exclus, non_copies = copier_projet(racine, dossier)
+    conversions = preparer_donnees_reelles(donnees_reelles, dossier / DOSSIER_DONNEES)
+    (dossier / DOSSIER_RESULTATS).mkdir(exist_ok=True)
+    for ancien in dossier.iterdir():
+        if ancien.is_file() and ancien.suffix.lower() == ".rproj":
+            ancien.unlink()
+    (dossier / FICHIER_RPROJ).write_text(RPROJ_SEANCE, encoding="utf-8")
+    (dossier / "LISEZ-MOI_SEANCE.txt").write_text(LISEZ_MOI_SEANCE, encoding="utf-8")
+    return dossier, {"exclus": exclus, "non_copies": non_copies, "conversions": conversions}
+
+
+def trouver_rstudio():
+    if sur_windows():
+        for base in dossiers_programmes_windows():
+            candidat = base / "RStudio" / "rstudio.exe"
+            if candidat.exists():
+                return str(candidat)
+        return None
+    if sys.platform == "darwin":
+        for candidat in (Path("/Applications/RStudio.app"), Path.home() / "Applications" / "RStudio.app"):
+            if candidat.exists():
+                return str(candidat)
+        return None
+    return shutil.which("rstudio")
+
+
+def ouvrir_rstudio(projet_r):
+    rstudio = trouver_rstudio()
+    if not rstudio:
+        return False
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", "-a", rstudio, str(projet_r)])
+        elif sur_windows():
+            subprocess.Popen([rstudio, str(projet_r)], creationflags=0x00000008 | 0x00000200, close_fds=True)
+        else:
+            subprocess.Popen([rstudio, str(projet_r)], start_new_session=True)
+    except OSError:
+        return False
+    return True
 
 
 def derniere_execution(coffre_projet):
