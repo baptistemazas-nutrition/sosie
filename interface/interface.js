@@ -112,6 +112,10 @@
     if (ecart < 7) return `il y a ${ecart} jours`;
     return "le " + (d.getFullYear() === maintenant.getFullYear() ? jour : jourAnnee).format(d);
   }
+  const cleChemin = (c) => {
+    const t = String(c || "").replace(/[\\/]+$/, "").replace(/^\/private(?=\/(var|tmp|etc)\/)/, "");
+    return surWindows() ? t.replace(/\//g, "\\").toLowerCase() : t;
+  };
   const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
   const nettoyerNom = (t) => String(t || "").trim().replace(/\s+/g, "_").replace(/[/:\\]/g, "-").replace(/^[.~]+/, "");
 
@@ -124,7 +128,10 @@
       etat.erreur = e.message;
     }
     const projets = (etat.donnees && etat.donnees.projets) || [];
-    if (etat.projet && !projets.some((p) => p.racine === etat.projet)) etat.projet = null;
+    if (etat.projet) {
+      const trouve = projets.find((p) => cleChemin(p.racine) === cleChemin(etat.projet));
+      etat.projet = trouve ? trouve.racine : null;
+    }
     if (choisirSiBesoin && !etat.projet && projets.length && etat.vue !== "nouveau") {
       etat.projet = plusRecent(projets).racine;
     }

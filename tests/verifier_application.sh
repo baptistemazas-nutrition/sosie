@@ -120,12 +120,13 @@ echo "== Fenêtre de l'application : état en JSON, séance laissée ouverte jus
 app etat-interface > "$TMP/etat.json" || echouer "état pour la fenêtre"
 "$PY" - "$TMP/etat.json" "$RACINE" <<'PEOF' || echouer "état pour la fenêtre : JSON inattendu"
 import json
+import os
 import sys
 
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 if d["plateforme"] != "mac" or not d["coffre"]["existe"] or not d["coffre"]["ferme"]:
     sys.exit(f"coffre : {d['coffre']}")
-projet = [p for p in d["projets"] if p["racine"] == sys.argv[2]]
+projet = [p for p in d["projets"] if os.path.realpath(p["racine"]) == os.path.realpath(sys.argv[2])]
 if not projet or not projet[0]["sosie_le"] or projet[0]["fichiers_reels"] < 1:
     sys.exit(f"projet : {projet}")
 PEOF
