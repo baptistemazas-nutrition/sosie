@@ -742,6 +742,11 @@ def environnement_execution(racine, dossier, temporaire):
     if sur_windows() and (Path(racine) / "renv" / "library").is_dir():
         environnement["RENV_PATHS_LIBRARY"] = str((Path(racine) / "renv" / "library").resolve())
         environnement["RENV_CONFIG_SANDBOX_ENABLED"] = "FALSE"
+    profil = Path(temporaire) / PROFIL_R_EXECUTION
+    profil.write_text(code_profil_r(), encoding="utf-8")
+    if environnement.get("R_PROFILE_USER"):
+        environnement["SOSIE_R_PROFILE_USER"] = environnement["R_PROFILE_USER"]
+    environnement["R_PROFILE_USER"] = str(profil)
     return environnement
 
 
@@ -858,6 +863,19 @@ Ne recopie rien de ce que tu vois dans une IA. Pour lui montrer des résultats, 
 données depuis Sosie : les résultats sont contrôlés avant de lui être montrés.
 Quand tu as fini : ferme ton logiciel, puis referme le coffre (Sosie s'en charge, ou « sosie coffre fermer »).
 """
+PROFIL_R_EXECUTION = "profil_r_sosie.R"
+PROFIL_R_SEANCE = ".Rprofile"
+
+
+def code_profil_r(seance=False):
+    profil = 'path.expand("~/.Rprofile")'
+    if not seance:
+        profil = f'Sys.getenv("SOSIE_R_PROFILE_USER", if (file.exists(".Rprofile")) ".Rprofile" else {profil})'
+    return ("local({\n"
+            "  dossier <- getwd()\n"
+            f"  profil <- {profil}\n"
+            "  if (nzchar(profil) && file.exists(profil)) tryCatch(source(profil), finally = setwd(dossier))\n"
+            "})\n")
 
 
 def preparer_seance(racine, config):
@@ -875,6 +893,8 @@ def preparer_seance(racine, config):
         if ancien.is_file() and ancien.suffix.lower() == ".rproj":
             ancien.unlink()
     (dossier / FICHIER_RPROJ).write_text(RPROJ_SEANCE, encoding="utf-8")
+    if not (dossier / PROFIL_R_SEANCE).exists():
+        (dossier / PROFIL_R_SEANCE).write_text(code_profil_r(seance=True), encoding="utf-8")
     (dossier / "LISEZ-MOI_SEANCE.txt").write_text(LISEZ_MOI_SEANCE, encoding="utf-8")
     return dossier, {"exclus": exclus, "non_copies": non_copies, "conversions": conversions}
 
