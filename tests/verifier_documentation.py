@@ -135,19 +135,18 @@ def verifier_commandes():
     controle(vues > 20, f"{vues} commandes citées, toutes reconnues par sosie")
 
 
-def chaines_applescript():
-    texte = lire("macos/Sosie.applescript")
-    menu = re.search(r"set actions to \{(.*?)\}", texte).group(1)
-    libelles = re.findall(r'"([^"]+)"', menu)
-    boutons = []
-    for groupe in re.findall(r"buttons \{(.*?)\}", texte):
-        boutons += re.findall(r'"([^"]+)"', groupe)
-    return [normaliser(x) for x in libelles], [normaliser(x) for x in boutons], texte
+def libelles_interface():
+    texte = lire("interface/interface.js") + lire("interface/index.html")
+    propre = re.sub(r"\$\{icone\([^)]*\)\}", "", texte)
+    propre = re.sub(r"<svg.*?</svg>", "", propre, flags=re.S)
+    boutons = re.findall(r">([^<>{}`$]+?)</button>", propre)
+    titres = re.findall(r"<(h1|h3|strong)[^>]*>([^<>{}`$]+?)</\1>", propre)
+    return [normaliser(x) for x in boutons], [normaliser(x) for _, x in titres], texte
 
 
 def verifier_menu():
-    print("== Libellés du menu de l'application")
-    libelles, boutons, texte = chaines_applescript()
+    print("== Libellés de la fenêtre de l'application")
+    libelles, boutons, texte = libelles_interface()
     interface = libelles + boutons
     debuts = {" ".join(x.split()[:2]).lower() for x in libelles + boutons if len(x.split()) >= 2}
     cites = 0
@@ -168,11 +167,13 @@ def verifier_menu():
         controle(False, f"{inconnu} ne correspond à aucun libellé de l'application")
     controle(cites >= 5 and not inconnus, f"{cites} libellés cités, tous présents dans l'application")
     print("== Actions appelées par l'application")
-    actions = set(re.findall(r'lancer\(aide, \{"([a-z-]+)"', texte)) | set(re.findall(r'aide & " ([a-z-]+)', texte))
+    hote = lire("macos/Sosie.applescript")
+    actions = set(re.findall(r'liste: \["([a-z-]+)"', texte)) | set(re.findall(r'commande\("([a-z-]+)"', texte))
+    actions |= set(re.findall(r'shell\(\{"([a-z-]+)"\}\)', hote)) | set(re.findall(r'aide & " ([a-z-]+)', hote))
     script = lire("macos/sosie-app.sh")
     cas = set(re.findall(r"^  ([a-z-]+)\)", script, flags=re.M))
     manquantes = sorted(actions - cas)
-    controle(not manquantes, f"{len(actions)} actions de l'AppleScript toutes définies dans sosie-app.sh"
+    controle(len(actions) > 15 and not manquantes, f"{len(actions)} actions de la fenêtre toutes définies dans sosie-app.sh"
              + (f" (manquantes : {', '.join(manquantes)})" if manquantes else ""))
 
 

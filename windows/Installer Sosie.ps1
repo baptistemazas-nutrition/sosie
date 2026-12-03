@@ -90,6 +90,45 @@ function Creer-Raccourci([string]$Chemin, [string]$Cible, [string]$Icone) {
     $lien.Save()
 }
 
+function Installer-WebView2([string]$Destination) {
+    $adresse = "https://files.pythonhosted.org/packages/3d/25/9491695c22c4842c5b3903b4dc172e0eecf67a27c0af34a71512c9b76a0a/pywebview-6.2.1-py3-none-any.whl"
+    $empreinte = "9d07275f53894ab4d5e2e0e996227193e7187dec276d9b624dccbce029216b46"
+    if (Test-Path -LiteralPath (Join-Path $Destination "Microsoft.Web.WebView2.WinForms.dll")) { return "deja" }
+    $tmp = Join-Path $env:TEMP ("sosie-webview2-" + [guid]::NewGuid().ToString("N"))
+    try {
+        New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+        $roue = Join-Path $tmp "pywebview.zip"
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = "SilentlyContinue"
+        if ($env:SOSIE_ROUE_WEBVIEW2 -and (Test-Path -LiteralPath $env:SOSIE_ROUE_WEBVIEW2)) {
+            Copy-Item -LiteralPath $env:SOSIE_ROUE_WEBVIEW2 -Destination $roue
+        } else {
+            Invoke-WebRequest -UseBasicParsing -Uri $adresse -OutFile $roue -TimeoutSec 300 -ErrorAction Stop
+        }
+        if ((Get-FileHash -LiteralPath $roue -Algorithm SHA256).Hash.ToLowerInvariant() -ne $empreinte) { return "empreinte_differente" }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::OpenRead($roue)
+        try {
+            foreach ($entree in $zip.Entries) {
+                if ($entree.FullName -like "webview/lib/*.dll" -and $entree.FullName -like "*WebView2*") {
+                    $relatif = $entree.FullName.Substring("webview/lib/".Length).Replace("/", "\")
+                    $cible = Join-Path $Destination $relatif
+                    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $cible) | Out-Null
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entree, $cible, $true)
+                }
+            }
+        } finally {
+            $zip.Dispose()
+        }
+        if (Test-Path -LiteralPath (Join-Path $Destination "Microsoft.Web.WebView2.WinForms.dll")) { return "ok" }
+        return "incomplet"
+    } catch {
+        return "telechargement_impossible"
+    } finally {
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Ecrire-Reglage([string]$Cle, [string]$Valeur) {
     New-Item -ItemType Directory -Force -Path $DossierConfig | Out-Null
     $lignes = @()
@@ -194,6 +233,14 @@ New-Item -ItemType Directory -Force -Path $DossierApp | Out-Null
 foreach ($f in @("windows\sosie-app.ps1", "windows\sosie.ico", "macos\mode-emploi.html", "macos\lisezmoi.html")) {
     Copy-Item -LiteralPath (Join-Path $Depot $f) -Destination $DossierApp -Force
 }
+$DossierInterface = Join-Path $DossierApp "interface"
+New-Item -ItemType Directory -Force -Path (Join-Path $DossierInterface "polices") | Out-Null
+foreach ($f in @("index.html", "interface.css", "interface.js")) {
+    Copy-Item -LiteralPath (Join-Path $Depot "interface\$f") -Destination $DossierInterface -Force
+}
+Copy-Item -Path (Join-Path $Depot "docs\polices\*.woff2") -Destination (Join-Path $DossierInterface "polices") -Force
+Marque ("interface=" + (OuiNon (Test-Path -LiteralPath (Join-Path $DossierInterface "interface.js")) "ok" "NON"))
+Marque ("webview2=" + (Installer-WebView2 (Join-Path $DossierApp "webview2")))
 $App = Join-Path $DossierApp "sosie-app.ps1"
 $Icone = Join-Path $DossierApp "sosie.ico"
 $bureau = [Environment]::GetFolderPath("Desktop")
@@ -389,4 +436,7 @@ Etape "Terminé"
 Noter "Installation terminée : ouvre Sosie depuis le Bureau ou le menu Démarrer."
 Noter "Journal de l'installation : $Journal"
 Marque "fin=ok"
+if ($env:SOSIE_ROUVRIR -and -not $env:CI) {
+    Start-Process -FilePath (Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe") -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$App`""
+}
 Terminer 0

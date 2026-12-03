@@ -36,22 +36,22 @@ En quelques minutes (connexion Internet nécessaire), l'installation :
 - installe l'application **Sosie** (Dock sur Mac ; Bureau et menu Démarrer sur Windows) ;
 - fait un essai complet sur des données fictives, puis l'efface.
 
-Ensuite, ouvre **Sosie** › **Nouveau projet**, donne un nom, choisis ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code. Sur Mac, fais une fois *Exclure le coffre de Spotlight*.
+Ensuite, ouvre **Sosie** › **Nouveau projet**, donne un nom, choisis ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code. Chaque projet a sa page, qui suit le parcours des données : le coffre, le sosie, les scripts écrits avec l'IA, puis les vrais résultats vérifiés. Sur Mac, fais une fois Réglages › *Exclure le coffre de Spotlight*.
 
 Autres façons : télécharger l'archive ZIP (ou cloner le dépôt dans GitHub Desktop), puis double-cliquer sur `Installer Sosie.command` (Mac) ou `windows\Installer Sosie.cmd` (Windows). Le compte rendu est dans `journaux/installation.txt` (Mac, non suivi par git) ou `%LOCALAPPDATA%\Sosie\journaux\installation.txt` (Windows). `sh installer.sh` installe seulement l'outil en ligne de commande (Mac, Linux).
 
-**Mettre à jour** : Sosie › *Réparer ou mettre à jour sosie* télécharge la dernière version et réinstalle tout. Dans chaque projet, refais ensuite le sosie (*Refaire le sosie d'un projet*) pour profiter des corrections.
+**Mettre à jour** : Sosie › Réglages › *Réparer ou mettre à jour Sosie* télécharge la dernière version, réinstalle tout et rouvre Sosie. Sur la page de chaque projet, refais ensuite le sosie (*Refaire le sosie*) pour profiter des corrections.
 
 ## Au quotidien
 
-| Dans l'application Sosie | Équivalent dans le terminal de VS Code |
+| Sur la page du projet, dans Sosie | Équivalent dans le terminal de VS Code |
 |---|---|
-| Refaire le sosie d'un projet | `sosie creer` |
-| Lancer un script sur les vraies données | `sosie executer scripts/analyse.R` puis `sosie verifier` |
-| Vérifier les derniers résultats | `sosie verifier` |
-| État et protection d'un projet | `sosie etat` |
-| Ouvrir le coffre d'un projet, puis le refermer | `sosie coffre ouvrir` puis `sosie coffre fermer` |
-| Travailler sur les vraies données, sans IA (RStudio, SPSS, Stata…) | `sosie seance --rstudio` |
+| Refaire le sosie | `sosie creer` |
+| Lancer un script… | `sosie executer scripts/analyse.R` puis `sosie verifier` |
+| Revérifier les résultats | `sosie verifier` |
+| État et protection du projet | `sosie etat` |
+| Ouvrir le coffre du projet…, puis Refermer le coffre à clé | `sosie coffre ouvrir` puis `sosie coffre fermer` |
+| Travailler sur les vraies données, sans IA | `sosie seance --rstudio` |
 
 Ces commandes, sauf `sosie etat` et `sosie coffre fermer`, refusent de tourner si c'est une IA qui les lance : c'est toi qui touches aux vraies données. Lancées depuis le terminal d'un éditeur où une IA peut taper des commandes (VS Code…), elles demandent d'abord ta confirmation dans une fenêtre. Sur Mac, le script tourne dans un bac à sable de macOS, sans accès à Internet ; sur Windows, Sosie vérifie avant qu'il ne fait pas appel à Internet. L'IA ne lit que `donnees/` (le sosie) et `resultats_verifies/`.
 

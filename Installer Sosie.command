@@ -207,6 +207,9 @@ echo "Installation terminée : ouvre l'application Sosie (Dock, ou ⌘ Espace pu
 echo "À faire une fois : exclus le coffre de Spotlight (Sosie › « Exclure le coffre de Spotlight »)."
 echo "Tu peux fermer cette fenêtre."
 marque "fin=ok"
+if [ -n "${SOSIE_ROUVRIR:-}" ] && [ -z "${CI:-}" ]; then
+  open "${SOSIE_APP:-$HOME/Applications/Sosie.app}" >/dev/null 2>&1 || true
+fi
 sleep 1
 if [ -t 0 ] && [ -z "${CI:-}" ]; then
   printf '\nAppuie sur Entrée pour fermer cette fenêtre. '

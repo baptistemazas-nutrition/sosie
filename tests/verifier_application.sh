@@ -116,6 +116,30 @@ find "$COFFRE/$NOM/seances" -path "*/donnees/*" -type f | grep -q . || { "$SOSIE
 "$SOSIE" coffre fermer --silencieux
 bien "copie de travail préparée dans le coffre, coffre refermé"
 
+echo "== Fenêtre de l'application : état en JSON, séance laissée ouverte jusqu'au bouton"
+app etat-interface > "$TMP/etat.json" || echouer "état pour la fenêtre"
+"$PY" - "$TMP/etat.json" "$RACINE" <<'PEOF' || echouer "état pour la fenêtre : JSON inattendu"
+import json
+import sys
+
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+if d["plateforme"] != "mac" or not d["coffre"]["existe"] or not d["coffre"]["ferme"]:
+    sys.exit(f"coffre : {d['coffre']}")
+projet = [p for p in d["projets"] if p["racine"] == sys.argv[2]]
+if not projet or not projet[0]["sosie_le"] or projet[0]["fichiers_reels"] < 1:
+    sys.exit(f"projet : {projet}")
+PEOF
+ferme || echouer "coffre ouvert après l'état pour la fenêtre"
+[ "$(app etat-coffre)" = "ferme" ] || echouer "état du coffre fermé"
+SOSIE_INTERFACE=1 app seance "$RACINE" dossier > /dev/null || echouer "séance lancée depuis la fenêtre"
+if ferme; then echouer "séance lancée depuis la fenêtre : le coffre devrait rester ouvert"; fi
+[ "$(app etat-coffre)" = "ouvert" ] || echouer "état du coffre ouvert"
+seance="$(find "$COFFRE/$NOM/seances" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
+[ -f "$seance/.Rprofile" ] || { app fermer-coffre; echouer "séance : .Rprofile de Sosie absent"; }
+app fermer-coffre
+ferme || echouer "coffre ouvert après « fermer-coffre »"
+bien "état en JSON, séance laissée ouverte puis refermée par le bouton"
+
 echo "== Téléchargement de la dernière version (Réparer ou mettre à jour)"
 source_telechargee="$(app telecharger)" || echouer "téléchargement de la dernière version"
 [ -f "$source_telechargee/Installer Sosie.command" ] || echouer "archive téléchargée incomplète"

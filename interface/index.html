@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sosie</title>
+<link rel="stylesheet" href="interface.css">
+</head>
+<body>
+<svg class="symboles" aria-hidden="true">
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.2"/></g></symbol>
+  <symbol id="i-cadenas-ouvert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/><path d="M12 14.5v2.2"/></g></symbol>
+  <symbol id="i-double" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="7.5" y="4.5" width="12" height="15" rx="2"/><rect x="3.5" y="4.5" width="12" height="15" rx="2" fill="var(--fond-icone, transparent)"/><path d="M6.5 9h6M6.5 12.5h6M6.5 16h4" stroke-linecap="round"/></g></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></g></symbol>
+  <symbol id="i-tampon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5v5.5l3.5 3H6l3.5-3z"/><path d="M5 15h14v3H5zM7 21h10"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-livre" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5c2.8-1 5.4-.8 7.5 1v13c-2.1-1.8-4.7-2-7.5-1z"/><path d="M19.5 5.5c-2.8-1-5.4-.8-7.5 1v13c2.1-1.8 4.7-2 7.5-1z"/></g></symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
+  <symbol id="i-essai" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5M10.5 3.5v5.2L5.2 18a1.8 1.8 0 0 0 1.6 2.5h10.4a1.8 1.8 0 0 0 1.6-2.5l-5.3-9.3V3.5"/><path d="M7.8 14h8.4"/></g></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16.2 9.5"/></g></symbol>
+  <symbol id="i-revoir" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.4v.1"/></g></symbol>
+  <symbol id="i-bloque" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></g></symbol>
+  <symbol id="i-dossier" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fichier" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h8l4.5 4.5v12.5H6z"/><path d="M14 3.5V8h4.5"/></g></symbol>
+  <symbol id="i-sans-ia" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8 20h8M12 16.5V20M8 9.5l2.5 2.5L8 14.5M13 14.5h3"/></g></symbol>
+  <symbol id="i-bouclier" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v5.5c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.2L15.3 10"/></g></symbol>
+  <symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="application" id="application">
+  <aside class="coffre" aria-label="Sosie">
+    <div class="coffre-haut">
+      <p class="marque double" data-double="Sosie">Sosie</p>
+      <p class="devise">Les vraies données au coffre, leur sosie pour l’IA.</p>
+      <div class="etat-coffre" id="etat-coffre" aria-live="polite"></div>
+    </div>
+    <nav class="projets" aria-labelledby="titre-projets">
+      <p class="titre-projets" id="titre-projets">Projets</p>
+      <ul id="liste-projets"></ul>
+    </nav>
+    <div class="coffre-bas">
+      <button class="bouton-nouveau" type="button" data-action="nouveau"><svg aria-hidden="true"><use href="#i-plus"/></svg>Nouveau projet</button>
+      <ul class="liens-coffre">
+        <li><button type="button" data-action="exemple"><svg aria-hidden="true"><use href="#i-essai"/></svg>Données d’exemple</button></li>
+        <li><button type="button" data-action="mode-emploi"><svg aria-hidden="true"><use href="#i-livre"/></svg>Mode d’emploi</button></li>
+        <li><button type="button" data-action="reglages"><svg aria-hidden="true"><use href="#i-reglages"/></svg>Réglages</button></li>
+      </ul>
+    </div>
+  </aside>
+  <main class="contenu" id="contenu" tabindex="-1"></main>
+</div>
+<script src="interface.js"></script>
+</body>
+</html>

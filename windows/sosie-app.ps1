@@ -45,7 +45,7 @@ function Finir([int]$Code = 0, [switch]$SansAttente) {
         & $Sosie coffre fermer --silencieux
     }
     Write-Host ""
-    if (-not $SansAttente -and -not $env:CI) {
+    if (-not $SansAttente -and -not $env:CI -and -not $env:SOSIE_INTERFACE) {
         Read-Host "Appuie sur Entrée pour fermer cette fenêtre" | Out-Null
     }
     exit $Code
@@ -53,7 +53,7 @@ function Finir([int]$Code = 0, [switch]$SansAttente) {
 
 function Exiger-Sosie {
     if (-not $Sosie) {
-        Erreur "sosie n'est pas installé. Ouvre Sosie et choisis « Réparer ou mettre à jour sosie »."
+        Erreur "sosie n'est pas installé. Ouvre Sosie, puis Réglages › « Réparer ou mettre à jour Sosie »."
         Finir 1
     }
 }
@@ -235,7 +235,7 @@ function Conseils-IA {
     Write-Host "VS Code s'ouvre sur le projet. Ouvre ton assistant d'IA (Copilot, Claude, Codex…) et demande-lui par exemple :"
     Write-Host "  « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d'analyse. »"
     Write-Host ""
-    Write-Host "Quand un script tourne sur le sosie : ouvre Sosie › « Lancer un script sur les vraies données »."
+    Write-Host "Quand un script tourne sur le sosie : dans Sosie, page du projet › « Lancer un script… »."
 }
 
 function Action-Nouveau($r) {
@@ -260,7 +260,7 @@ function Action-Nouveau($r) {
         Start-Process -FilePath "explorer.exe" -ArgumentList "`"$destination`""
         Titre "Dernière étape"
         Write-Host "Dépose tes vraies données dans la fenêtre de l'Explorateur qui vient de s'ouvrir (c'est le coffre),"
-        Write-Host "puis ouvre Sosie et choisis « Refaire le sosie d'un projet » : le coffre se refermera alors à clé."
+        Write-Host "puis, dans Sosie, « Fabriquer le sosie » : le coffre se refermera alors à clé."
         Finir 0
     }
     Titre "Rangement des vraies données dans le coffre"
@@ -335,6 +335,13 @@ function Action-Seance($r) {
     $racine = [string]$r.racine
     $arguments = @("seance", "--ouvrir")
     if ($r.rstudio) { $arguments = @("seance", "--rstudio") }
+    if ($env:SOSIE_INTERFACE) {
+        Push-Location -LiteralPath $racine
+        & $Sosie @($arguments + "--laisser-ouvert")
+        $code = $LASTEXITCODE
+        Pop-Location
+        Finir $code
+    }
     $script:CoffreAFermer = $true
     Push-Location -LiteralPath $racine
     & $Sosie @arguments
@@ -420,6 +427,9 @@ function Executer-Requete([string]$Chemin) {
         "seance" { Action-Seance $r }
         "exemple" { Action-Exemple $r }
         "reparer" { Action-Reparer }
+        "version" {
+            if ($Sosie) { & $Sosie --version 2>$null | Select-Object -First 1 | Write-Host } else { Write-Host "absent" }
+        }
         default {
             Erreur "Action inconnue : $($r.action)"
             Finir 2
@@ -428,7 +438,8 @@ function Executer-Requete([string]$Chemin) {
     Finir 0
 }
 
-function Lancer($Demande) {
+function Lancer($Demande, [switch]$Rouvrir) {
+    if ($Rouvrir) { $env:SOSIE_ROUVRIR = "1" }
     $fichier = Join-Path $env:TEMP ("sosie-" + [guid]::NewGuid().ToString("N") + ".json")
     [IO.File]::WriteAllText($fichier, ($Demande | ConvertTo-Json -Depth 5), $Utf8SansBom)
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Requete `"$fichier`""
@@ -816,6 +827,283 @@ function Menu-Principal {
     elseif ($n -eq 11) { Lancer @{ action = "reparer" } }
 }
 
+$script:Taches = @{}
+$script:Vue = $null
+$script:Fenetre = $null
+$script:Quitter = $false
+
+function VSCode-Installe {
+    foreach ($c in @("$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe", "$env:ProgramFiles\Microsoft VS Code\Code.exe")) {
+        if ($c -and (Test-Path -LiteralPath $c)) { return $true }
+    }
+    return [bool](Get-Command "code.cmd" -ErrorAction SilentlyContinue)
+}
+
+function Etat-Interface {
+    $json = ""
+    if ($Sosie) {
+        try { $json = ([string]::Join("`n", @(& $Sosie coffre projets --json 2>$null))).Trim() } catch { $json = "" }
+    }
+    if (-not $json.StartsWith("{")) {
+        $version = "absent"
+        if ($Sosie) { $version = ([string](& $Sosie --version 2>$null | Select-Object -First 1)) -replace '^sosie ', '' }
+        $coffre = Chemin-Coffre
+        $json = @{ version = $version; coffre = @{ chemin = $coffre; existe = (Test-Path -LiteralPath $coffre); ferme = $false }; projets = @() } | ConvertTo-Json -Depth 6 -Compress
+    }
+    $extra = @{ plateforme = "windows"; rstudio = (RStudio-Installe); vscode = (VSCode-Installe); dossier_projets = (Dossier-Projets); dossier_memorise = [bool](Lire-Reglage "dossier_projets") } | ConvertTo-Json -Compress
+    return $extra.Substring(0, $extra.Length - 1) + "," + $json.Substring(1)
+}
+
+function Demande-Depuis-Liste($Liste) {
+    $l = @($Liste | ForEach-Object { [string]$_ })
+    switch ($l[0]) {
+        "nouveau" { return @{ action = "nouveau"; nom = $l[1]; parent = $l[2]; mode = $l[3]; fichiers = @($l | Select-Object -Skip 4) } }
+        "ajouter" { return @{ action = "ajouter"; racine = $l[1]; mode = $l[2]; fichiers = @($l | Select-Object -Skip 3) } }
+        "executer" { return @{ action = "executer"; racine = $l[1]; script = $l[2] } }
+        "seance" { return @{ action = "seance"; racine = $l[1]; rstudio = ($l[2] -eq "rstudio") } }
+        "exemple" { return @{ action = "exemple"; parent = $l[1] } }
+        default { return @{ action = $l[0]; racine = $(if ($l.Count -gt 1) { $l[1] } else { "" }) } }
+    }
+}
+
+function Demarrer-Tache($Liste) {
+    $dossier = Join-Path $env:TEMP ("sosie-tache-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $dossier | Out-Null
+    $journal = Join-Path $dossier "journal.txt"
+    $requete = Join-Path $dossier "demande.json"
+    [IO.File]::WriteAllText($requete, ((Demande-Depuis-Liste $Liste) | ConvertTo-Json -Depth 5), $Utf8SansBom)
+    [IO.File]::WriteAllText($journal, "", $Utf8SansBom)
+    $powershell = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = Join-Path $env:SystemRoot "System32\cmd.exe"
+    $info.Arguments = "/d /s /c `"`"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Requete `"$requete`" > `"$journal`" 2>&1`""
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.EnvironmentVariables["SOSIE_INTERFACE"] = "1"
+    $processus = [System.Diagnostics.Process]::Start($info)
+    $script:Taches[$dossier] = @{ Processus = $processus; Journal = $journal }
+    return $dossier
+}
+
+function Suivre-Tache([string]$Cle, [long]$Depuis) {
+    $t = $script:Taches[$Cle]
+    if (-not $t) { throw "Action introuvable." }
+    $fini = $t.Processus.HasExited
+    $octets = [byte[]]@()
+    $flux = [IO.File]::Open($t.Journal, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try {
+        $reste = $flux.Length - $Depuis
+        if ($reste -gt 0) {
+            $flux.Seek($Depuis, [IO.SeekOrigin]::Begin) | Out-Null
+            $octets = New-Object byte[] ([int]$reste)
+            $total = 0
+            while ($total -lt $reste) {
+                $n = $flux.Read($octets, $total, [int]($reste - $total))
+                if ($n -le 0) { break }
+                $total += $n
+            }
+            if ($total -eq 0) { $octets = [byte[]]@() }
+            elseif ($total -lt $reste) { $octets = [byte[]]($octets[0..($total - 1)]) }
+        }
+    } finally {
+        $flux.Close()
+    }
+    $utile = $octets.Length
+    if (-not $fini -and $utile -gt 0) { $utile = [Array]::LastIndexOf($octets, [byte]10) + 1 }
+    $texte = ""
+    if ($utile -gt 0) { $texte = $Utf8SansBom.GetString($octets, 0, $utile) }
+    $code = $null
+    if ($fini) { $code = $t.Processus.ExitCode }
+    return @{ texte = $texte; position = $Depuis + $utile; fini = $fini; code = $code }
+}
+
+function Tache-En-Cours {
+    foreach ($t in $script:Taches.Values) {
+        if (-not $t.Processus.HasExited) { return $true }
+    }
+    return $false
+}
+
+function Commande-Interface($Liste) {
+    $l = @($Liste | ForEach-Object { [string]$_ })
+    $valeur = $(if ($l.Count -gt 1) { $l[1] } else { "" })
+    switch ($l[0]) {
+        "ouvrir-vscode" { Ouvrir-VSCode $valeur | Out-Null }
+        "montrer" {
+            if (-not (Test-Path -LiteralPath $valeur)) { throw "Introuvable : $valeur" }
+            Start-Process -FilePath "explorer.exe" -ArgumentList "`"$valeur`""
+        }
+        "montrer-resultats" {
+            $d = Join-Path $valeur "resultats_verifies"
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+            Start-Process -FilePath "explorer.exe" -ArgumentList "`"$d`""
+        }
+        "mode-emploi" {
+            $guide = Join-Path $Ressources "mode-emploi.html"
+            if (Test-Path -LiteralPath $guide) { Start-Process -FilePath $guide }
+        }
+        "fermer-coffre" { if ($Sosie) { & $Sosie coffre fermer --silencieux | Out-Null } }
+        "memoriser-dossier" { Ecrire-Reglage "dossier_projets" $valeur }
+        "ouvrir-donnees" {
+            Exiger-Sosie-Interface
+            & $Sosie coffre ouvrir --silencieux | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Le coffre n'a pas pu être ouvert." }
+            $d = Join-Path (Coffre-Projet $valeur) "donnees"
+            New-Item -ItemType Directory -Force -Path $d | Out-Null
+            Start-Process -FilePath "explorer.exe" -ArgumentList "`"$d`""
+        }
+        "ouvrir-coffre" {
+            Exiger-Sosie-Interface
+            & $Sosie coffre ouvrir --silencieux | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Le coffre n'a pas pu être ouvert." }
+            Start-Process -FilePath "explorer.exe" -ArgumentList "`"$(Coffre-Projet $valeur)`""
+        }
+        default { throw "Action inconnue : $($l[0])" }
+    }
+    return ""
+}
+
+function Exiger-Sosie-Interface {
+    if (-not $Sosie) { throw "sosie n'est pas installé : Réglages › Réparer ou mettre à jour Sosie." }
+}
+
+function Repondre($Numero, [bool]$Reussi, $Valeur, [string]$Message) {
+    $json = @{ numero = $Numero; ok = $Reussi; valeur = $Valeur; erreur = $Message } | ConvertTo-Json -Depth 8 -Compress
+    $script:Vue.CoreWebView2.PostWebMessageAsJson($json)
+}
+
+function Traiter-Interface($m) {
+    $quoi = [string]$m.quoi
+    switch ($quoi) {
+        "etat" { return (Etat-Interface) }
+        "commande" { return (Commande-Interface $m.liste) }
+        "tache" { return (Demarrer-Tache $m.liste) }
+        "suivre" { return (Suivre-Tache ([string]$m.tache) ([long]$m.position)) }
+        "choisir-fichiers" {
+            $depart = [string]$m.depart
+            if ($m.multiple) { return ,[string[]]@(Choisir-Fichiers ([string]$m.invite) $depart -Plusieurs) }
+            return ,[string[]]@(Choisir-Fichiers ([string]$m.invite) $depart)
+        }
+        "choisir-dossier" {
+            $d = Choisir-Dossier ([string]$m.invite)
+            if ($d) { return [string]$d }
+            return ""
+        }
+        "terminal" {
+            $liste = @($m.liste | ForEach-Object { [string]$_ })
+            Lancer (Demande-Depuis-Liste $liste) -Rouvrir:([bool]$m.rouvrir)
+            $script:Quitter = $true
+            return ""
+        }
+        "pret" {
+            if (Test-Path -LiteralPath (Join-Path $DossierConfig "essai-interface")) { return "essai" }
+            return ""
+        }
+        "resultat-essai" {
+            [IO.File]::WriteAllText((Join-Path $DossierConfig "essai-interface-resultat.txt"), [string]$m.texte + "`r`n", $Utf8SansBom)
+            return ""
+        }
+        default { throw "Demande inconnue : $quoi" }
+    }
+}
+
+function Message-Interface([string]$Json) {
+    $m = $null
+    try { $m = $Json | ConvertFrom-Json } catch { return }
+    $script:Quitter = $false
+    try {
+        $valeur = Traiter-Interface $m
+        Repondre $m.numero $true $valeur ""
+    } catch {
+        Repondre $m.numero $false $null ([string]$_.Exception.Message)
+    }
+    if ($script:Quitter) { $script:Fenetre.Close() }
+}
+
+function Charger-WebView2 {
+    $dossier = Join-Path $Ressources "webview2"
+    $core = Join-Path $dossier "Microsoft.Web.WebView2.Core.dll"
+    $winforms = Join-Path $dossier "Microsoft.Web.WebView2.WinForms.dll"
+    if (-not (Test-Path -LiteralPath $core) -or -not (Test-Path -LiteralPath $winforms)) { return $false }
+    $architecture = "win-x86"
+    if ([Environment]::Is64BitProcess) {
+        $architecture = "win-x64"
+        if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { $architecture = "win-arm64" }
+    }
+    try {
+        Add-Type -LiteralPath $core
+        Add-Type -LiteralPath $winforms
+        [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::SetLoaderDllFolderPath((Join-Path $dossier "runtimes\$architecture\native"))
+        $version = [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString()
+        return [bool]$version
+    } catch {
+        return $false
+    }
+}
+
+function Interface-Fenetre {
+    if (-not (Test-Path -LiteralPath (Join-Path $Ressources "interface\index.html"))) { return $false }
+    if (-not (Charger-WebView2)) { return $false }
+    $script:Echec = $false
+    $f = New-Object System.Windows.Forms.Form
+    $f.Text = "Sosie"
+    $f.StartPosition = "CenterScreen"
+    $f.ClientSize = New-Object System.Drawing.Size(1120, 740)
+    $f.MinimumSize = New-Object System.Drawing.Size(920, 640)
+    $f.BackColor = Couleur "#2e1858"
+    $icone = Join-Path $Ressources "sosie.ico"
+    if (Test-Path -LiteralPath $icone) {
+        try { $f.Icon = New-Object System.Drawing.Icon($icone) } catch { }
+    }
+    $vue = New-Object Microsoft.Web.WebView2.WinForms.WebView2
+    $vue.Dock = "Fill"
+    try { $vue.DefaultBackgroundColor = Couleur "#2e1858" } catch { }
+    $proprietes = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
+    $proprietes.UserDataFolder = Join-Path $env:LOCALAPPDATA "Sosie\webview2-donnees"
+    $vue.CreationProperties = $proprietes
+    $f.Controls.Add($vue)
+    $script:Vue = $vue
+    $script:Fenetre = $f
+    $vue.add_CoreWebView2InitializationCompleted({
+        param($expediteur, $e)
+        if (-not $e.IsSuccess) {
+            $script:Echec = $true
+            $script:Fenetre.Close()
+            return
+        }
+        $c = $script:Vue.CoreWebView2
+        $c.Settings.AreDevToolsEnabled = $false
+        $c.Settings.IsStatusBarEnabled = $false
+        $c.Settings.AreDefaultContextMenusEnabled = $false
+        $c.Settings.IsZoomControlEnabled = $false
+        $c.SetVirtualHostNameToFolderMapping("sosie.local", (Join-Path $Ressources "interface"), [Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Allow)
+        $c.add_WebMessageReceived({
+            param($s, $m)
+            Message-Interface $m.WebMessageAsJson
+        })
+        $c.add_NewWindowRequested({
+            param($s, $a)
+            $a.Handled = $true
+        })
+        $c.Navigate("https://sosie.local/index.html")
+    })
+    $f.add_Shown({ $script:Vue.EnsureCoreWebView2Async($null) | Out-Null })
+    $f.add_FormClosing({
+        param($s, $e)
+        if ($script:Echec -or $script:Quitter) { return }
+        if (Tache-En-Cours) {
+            $r = [System.Windows.Forms.MessageBox]::Show($script:Fenetre, "Une action de Sosie est en cours. Si tu quittes maintenant, elle continue sans que tu puisses la suivre.", "Sosie", "OKCancel", "Warning")
+            if ($r -ne [System.Windows.Forms.DialogResult]::OK) {
+                $e.Cancel = $true
+                return
+            }
+        }
+        if ($Sosie) { & $Sosie coffre fermer --silencieux | Out-Null }
+    })
+    [System.Windows.Forms.Application]::Run($f)
+    return (-not $script:Echec)
+}
+
 if ($Requete) {
     Executer-Requete $Requete
     exit 0
@@ -855,4 +1143,6 @@ if ($Action) {
 }
 
 Charger-Fenetres
-Menu-Principal
+if (-not (Interface-Fenetre)) {
+    Menu-Principal
+}
