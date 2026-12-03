@@ -1179,10 +1179,14 @@ def convertir_avec_r(chemin, fmt, cible):
         code = (f"e <- new.env(); n <- load({r_chaine(chemin)}, envir = e); "
                 "for (k in n) { v <- get(k, envir = e); if (is.data.frame(v)) assign(k, as.data.frame(v[!vapply(v, is.list, logical(1))]), envir = e) }; "
                 f"save(list = n, envir = e, file = {r_chaine(cible)})")
+    script = Path(cible).with_name(Path(cible).name + ".R")
     try:
-        r = subprocess.run([rscript, "--vanilla", "-e", code], capture_output=True, timeout=300, env=environnement_r())
+        script.write_text(code + "\n", encoding="utf-8")
+        r = subprocess.run([rscript, "--vanilla", str(script)], capture_output=True, timeout=300, env=environnement_r())
     except Exception:
         return False
+    finally:
+        script.unlink(missing_ok=True)
     return r.returncode == 0 and Path(cible).exists()
 
 

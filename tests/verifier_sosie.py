@@ -141,8 +141,11 @@ import pyarrow.parquet as pq
 verifier(pq.read_schema(sosie / "traitements.parquet").equals(pq.read_schema(vraies / "traitements.parquet"), check_metadata=False),
          "schéma Parquet identique")
 if shutil.which("Rscript") and (vraies / "cohorte.rds").exists():
-    r = subprocess.run([shutil.which("Rscript"), "-e", f'x <- readRDS("{sosie.as_posix()}/cohorte.rds"); cat(sapply(x, function(v) class(v)[1]), sep=","); load("{sosie.as_posix()}/analyses.RData"); cat("|", ls(), sep=",")'],
-                       capture_output=True, text=True)
+    script_r = sosie.parent / f"{sosie.name}_verification.R"
+    script_r.write_text(f'x <- readRDS("{sosie.as_posix()}/cohorte.rds"); cat(sapply(x, function(v) class(v)[1]), sep=","); '
+                        f'load("{sosie.as_posix()}/analyses.RData"); cat("|", ls(), sep=",")\n', encoding="utf-8")
+    r = subprocess.run([shutil.which("Rscript"), str(script_r)], capture_output=True, text=True)
+    script_r.unlink()
     verifier(r.stdout.startswith("integer,factor,ordered,numeric,Date,logical"), f"classes R conservées ({r.stdout.strip()})")
     verifier("cohorte" in r.stdout and "scores" in r.stdout, "deux objets dans le RData")
 else:
