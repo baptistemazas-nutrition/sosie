@@ -6,7 +6,7 @@ GitHub Actions (onglet *Actions* du dépôt) : sous Linux à chaque envoi, et po
 (Apple silicon avec la dernière version de macOS, Intel avec macOS 15 : installation complète et en une ligne,
 application, bac à sable) et sur un PC Windows (dernière version de Windows Server, avec Windows PowerShell 5.1 :
 installation en une ligne sans droits d'administrateur, application, verrou, détection des IA). Dernière relecture
-complète : 3 décembre 2026, version 1.6.0.
+complète : 3 décembre 2026, version 1.7.0.
 
 Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_essai.py`, `sosie autotest`).
 
@@ -71,6 +71,7 @@ Les contrôles n'utilisent que des données fictives (`tests/fabriquer_donnees_e
 | Seule la fenêtre de Sosie elle-même dispense de confirmer l'ouverture du coffre : un script de l'application lancé par un autre programme doit être confirmé | `src/sosie/config.py` : `application_sosie`, `application_sosie_windows`, `origine_commande` | `tests/verifier_verrou.py` (sur Mac : commande venue de l'application, sans confirmation ; script de l'application lancé ailleurs, confirmation) |
 | Les actions fonctionnent de bout en bout : nouveau projet (copier ou déplacer la base), ajout de données, script sur les vraies données, vérification, état, sosie refait, données d'exemple, liste des projets | `macos/sosie-app.sh` | `tests/verifier_application.sh` (sur Mac, données fictives) |
 | Application Windows : mêmes actions que sur Mac (nouveau projet en copiant ou déplaçant la base, ajout de données, script sur les vraies données, vérification, état, sosie refait, données d'exemple, séance sans IA), coffre fermé après chacune | `windows/sosie-app.ps1` | `tests/verifier_application_windows.ps1` (syntaxe, accents lisibles par Windows PowerShell, chaque action de bout en bout) |
+| « Récupérer une copie hors du coffre… » copie les vraies données dans le dossier choisi, jamais dans le projet ni dans le coffre, puis referme le coffre à clé ; « Ouvrir dans RStudio » ouvre le projet avec son `.Rproj` | `macos/sosie-app.sh` : `exporter_donnees`, `ouvrir_rstudio` ; `windows/sosie-app.ps1` : `Commande-Interface` | `tests/verifier_interface_mac.sh`, `tests/verifier_interface_windows.ps1` (parcours de la vraie application : copie dans le projet refusée, copie ailleurs faite, coffre refermé) ; `tests/verifier_interface.py` (aperçu) |
 | Installation en une ligne, sans alerte de sécurité ni droits d'administrateur | `macos/installer-en-ligne.sh` ; `windows/installer.ps1`, `windows/Installer Sosie.ps1` | GitHub Actions : installation en une ligne sur Mac et sur Windows (archive locale identique à celle de GitHub) |
 | « Réparer ou mettre à jour Sosie » installe la dernière version : par git si le dossier d'installation est un clone, sinon en la téléchargeant sur GitHub ; sans Internet, la version installée est réparée | `macos/sosie-app.sh` : `action_reparer`, `telecharger_version` | `tests/verifier_application.sh` (téléchargement et décompression de la dernière version) ; installation complète sur Mac |
 
@@ -103,6 +104,7 @@ Vérifiées le 2 décembre 2026.
 - Le verrou du coffre protège des erreurs, pas d'un programme décidé à le contourner : un logiciel lancé avec ton compte peut remettre les droits du coffre. Les programmes du système (sauvegardes Time Machine, logiciels de sécurité gérés par l'hôpital) peuvent le lire : chiffre tes sauvegardes.
 - Sur Windows, ni bac à sable ni coupure d'Internet : le contrôle des accès à Internet lit le code du script et repère les cas courants, pas un script écrit pour le tromper. Un programme lancé en administrateur peut reprendre la main sur le coffre (comme `sudo` sur Mac).
 - La coupure d'Internet et le bac à sable n'existent que sur Mac. Si macOS refuse le bac à sable, le script tourne quand même, avec un avertissement ; `--internet` rouvre l'accès à Internet. Les prises Unix étant refusées, un script qui en dépend (rare : `multiprocessing.Manager` en Python) échoue sans `--internet`.
+- Une copie sortie du coffre (« Récupérer une copie hors du coffre… ») n'a plus ni verrou ni contrôle : c'est à toi de la garder loin des outils d'IA et de la supprimer quand tu n'en as plus besoin.
 - Sur Linux, l'outil sert aux tests : pas de bac à sable, pas de coupure d'Internet.
 - Un fichier du coffre que Sosie ne sait pas lire (JSON non tabulaire, fichier vide…) n'est ni reproduit dans le sosie ni comparé aux résultats ; la fiche du sosie le signale.
 - Les contrôles automatiques tournent sur les Mac de GitHub (dernière version de macOS sur Apple silicon, macOS 15 sur Intel) et sur Windows Server, pas sur chaque version depuis macOS 12 ni sur Windows 10 et 11 eux-mêmes : la fenêtre de confirmation et le lanceur graphique ne sont essayés qu'à la main.

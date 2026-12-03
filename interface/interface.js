@@ -91,6 +91,13 @@
             donnees.coffre.ferme = false;
           }
           if (c === "memoriser-dossier") Object.assign(donnees, { dossier_projets: valeur, dossier_memorise: true });
+          if (c === "exporter-donnees") {
+            const pr = trouver(valeur);
+            const destination = p.liste[2] || "";
+            if (!pr || !destination) throw new Error("Choisis un dossier.");
+            if (destination === pr.racine || destination.startsWith(pr.racine + "/")) throw new Error("Choisis un dossier hors du projet : l’IA lit tout ce qui s’y trouve.");
+            return `${destination}/${pr.nom} - vraies données\n`;
+          }
           return "";
         }
         if (quoi === "tache") {
@@ -151,9 +158,6 @@
   const sep = () => (surWindows() ? "\\" : "/");
   const horsLigne = () => (surWindows() ? "sur ton ordinateur" : "Internet coupé");
   const commande = (...liste) => pont.appeler("commande", { liste });
-  const boutonCode = (classe) => (etat.donnees && etat.donnees.vscode === false
-    ? `<button class="${classe}" type="button" data-action="vscode">${icone("dossier")}Ouvrir le dossier du projet</button>`
-    : `<button class="${classe}" type="button" data-action="vscode">${icone("code")}Ouvrir dans VS Code</button>`);
 
   const jour = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
   const jourAnnee = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -218,8 +222,9 @@
     if (!p.existe) return "dossier introuvable";
     if (!p.fichiers_reels) return "données à ajouter";
     if (!p.sosie_le) return "sosie à fabriquer";
-    if (!p.executions) return "prêt pour l’IA";
-    return `lancé ${quand(p.derniere_execution)}`.trim();
+    if (p.executions) return `lancé ${quand(p.derniere_execution)}`.trim();
+    if (p.scripts) return pluriel(p.scripts, "script", "scripts");
+    return "prêt pour l’IA";
   }
 
   function dessinerCoffre() {
@@ -270,7 +275,7 @@
     etat.vue = vue;
     document.body.dataset.vue = vue;
     dessinerCoffre();
-    const rendus = { chargement: vueChargement, accueil: vueAccueil, absent: vueAbsent, projet: vueProjet, nouveau: vueNouveau, ajouter: vueAjouter, action: vueAction, reglages: vueReglages, info: vueInfo };
+    const rendus = { chargement: vueChargement, accueil: vueAccueil, absent: vueAbsent, projet: vueProjet, vraies: vueVraies, nouveau: vueNouveau, ajouter: vueAjouter, action: vueAction, reglages: vueReglages, info: vueInfo };
     contenu.innerHTML = (rendus[vue] || vueAccueil)();
     soignerTypographie(contenu);
     contenu.scrollTop = 0;
@@ -298,8 +303,8 @@
       <h1 class="titre-page slogan double" data-double="${html(slogan)}">${html(slogan)}</h1>
       <ol class="triptyque">
         <li class="volet volet-coffre"><span class="numero-volet">1</span>${icone("cadenas")}<strong>Tes vraies données, au coffre</strong><span>Fermé à clé : ni l’IA ni aucun autre programme ne les lit.</span></li>
-        <li class="volet volet-sosie"><span class="numero-volet">2</span>${icone("double")}<strong>Ton code, avec l’IA</strong><span>Elle l’écrit sur le sosie : un double fictif, mêmes colonnes, aucune vraie valeur.</span></li>
-        <li class="volet volet-tampon"><span class="numero-volet">3</span>${icone("tampon")}<strong>Ton code, sur les vraies données</strong><span>Sosie le lance ici, ${horsLigne()}, et vérifie chaque résultat.</span></li>
+        <li class="volet volet-sosie"><span class="numero-volet">2</span>${icone("double")}<strong>Ton code, avec l’IA</strong><span>Dans l’outil de ton choix, sur le sosie : un double fictif, mêmes colonnes, aucune vraie valeur.</span></li>
+        <li class="volet volet-tampon"><span class="numero-volet">3</span>${icone("code")}<strong>Ton code, sur les vraies données</strong><span>Ton IA fermée, tu le reprends sur tes vraies données, dans ton logiciel.</span></li>
       </ol>
       <div class="rangee">
         <button class="bouton principal grand" type="button" data-action="nouveau">${icone("plus")}Créer mon premier projet</button>
@@ -313,10 +318,17 @@
     return `<span class="constat${attention ? " attention" : ""}">${icone(attention ? "revoir" : nom)}${html(texte)}</span>`;
   }
 
+  function boutonsOutils(principal) {
+    const d = etat.donnees || {};
+    const classe = (premier) => `bouton${principal && premier ? " principal" : ""}`;
+    return (d.vscode ? `<button class="${classe(true)}" type="button" data-action="vscode">${icone("code")}Ouvrir dans VS Code</button>` : "")
+      + (d.rstudio ? `<button class="${classe(!d.vscode)}" type="button" data-action="rstudio-projet">${icone("code")}Ouvrir dans RStudio</button>` : "")
+      + `<button class="${classe(!d.vscode && !d.rstudio)}" type="button" data-action="dossier-projet">${icone("dossier")}Ouvrir le dossier du projet</button>`;
+  }
+
   function vueProjet() {
     const p = projetActif();
     if (!p) return vueAccueil();
-    const d = etat.donnees;
     if (!p.existe) {
       return `<section class="page">
         <h1 class="titre-page">${html(p.nom)}</h1>
@@ -348,7 +360,6 @@
       ? `<p class="astuce">Pour commencer, demande à l’IA : <span class="citation">« ${html(PROMPT_DEPART)} »</span><button class="lien" type="button" data-action="copier" data-texte="${html(PROMPT_DEPART)}">Copier</button></p>`
       : "";
     const etat2 = scriptsOk ? constat("code", `${pluriel(p.scripts, "script", "scripts")} dans scripts/`) : constat("code", "Pas encore de script");
-    const etat3 = lance ? constat("tampon", `Dernier lancement ${quand(p.derniere_execution)}`) : constat("tampon", "Pas encore lancé");
     return `<section class="page">
       <div class="entete">
         <div>
@@ -359,37 +370,57 @@
       <ol class="parcours" aria-label="Les étapes du projet">
         <li class="etape">
           ${numero(1)}
-          <div><h3>Tes vraies données, au coffre</h3><p>Fermé à clé dès que Sosie a fini de s’en servir.</p><div class="constats">${etat1}</div></div>
+          <div><h3>Tes vraies données, au coffre</h3><p>Fermé à clé : aucune IA ne peut les lire.</p><div class="constats">${etat1}</div></div>
           <div class="actions">${actions1}</div>
         </li>
         <li class="etape">
           ${numero(2)}
-          <div><h3>Ton code, avec l’IA</h3><p>Elle lit le sosie dans <code>donnees/</code> et écrit tes scripts dans <code>scripts/</code>.</p><div class="constats">${etat2}</div>${astuce}</div>
-          <div class="actions">${boutonCode(suivante === 2 ? "bouton principal" : "bouton")}</div>
+          <div><h3>Ton code, avec l’IA</h3><p>Avec l’outil et l’IA de ton choix (VS Code, RStudio, Positron, Cursor…), dans le dossier du projet : l’IA n’y voit que le sosie.</p><div class="constats">${etat2}</div>${astuce}</div>
+          <div class="actions">${boutonsOutils(suivante === 2)}</div>
         </li>
         <li class="etape">
           ${numero(3)}
-          <div><h3>Ton code, sur les vraies données</h3><p>Sosie lance ton script ici, ${horsLigne()}, puis vérifie chaque résultat.</p><div class="constats">${etat3}</div></div>
-          <div class="actions">
-            ${bouton(3, "executer", "Lancer un script…", sosieOk ? "" : " disabled")}
-            ${lance ? `<button class="bouton" type="button" data-action="vrais-resultats">Voir les vrais résultats</button>` : ""}
-          </div>
+          <div><h3>Ton code, sur les vraies données</h3><p>Ton IA fermée, tu reprends ton code sur tes vraies données, dans ton logiciel habituel.</p></div>
+          <div class="actions"><button class="bouton${suivante === 3 ? " principal" : ""}" type="button" data-action="travailler"${donneesOk ? "" : " disabled"}>Travailler sur les vraies données…</button></div>
         </li>
       </ol>
-      <div class="sans-ia">
-        ${icone("sans-ia")}
-        <h3>Travailler sur les vraies données, sans IA</h3>
-        <p>Une copie de tes données et de tes scripts, à ouvrir dans RStudio ou ton logiciel (SPSS, Stata…). Ferme d’abord tes outils d’IA.</p>
+      <div class="montrer-ia">
+        ${icone("tampon")}
+        <h3>Montrer des résultats à l’IA</h3>
+        <p>Sosie lance ton script dans le coffre, ${horsLigne()}, et ne copie pour l’IA que les résultats sans risque.${lance ? ` Dernier lancement ${quand(p.derniere_execution)}.` : ""}</p>
         <div class="rangee">
-          ${d.rstudio ? `<button class="bouton" type="button" data-action="seance" data-outil="rstudio"${donneesOk ? "" : " disabled"}>Ouvrir dans RStudio</button>` : ""}
-          <button class="bouton" type="button" data-action="seance" data-outil="dossier"${donneesOk ? "" : " disabled"}>Ouvrir le dossier</button>
+          <button class="bouton" type="button" data-action="executer"${sosieOk ? "" : " disabled"}>Lancer un script…</button>
+          ${lance ? `<button class="bouton" type="button" data-action="vrais-resultats">Voir les vrais résultats</button><button class="bouton discret" type="button" data-action="resultats">Résultats pour l’IA</button>` : ""}
         </div>
       </div>
       <div class="pied-projet">
-        <button class="bouton discret" type="button" data-action="resultats"${lance ? "" : " disabled"}>${icone("ok")}Résultats pour l’IA</button>
         <button class="bouton discret" type="button" data-action="verifier"${lance ? "" : " disabled"}>${icone("tampon")}Revérifier les résultats</button>
         <button class="bouton discret" type="button" data-action="etat-projet">${icone("bouclier")}Vérifier la protection</button>
         <button class="bouton discret" type="button" data-action="ouvrir-coffre">${icone("cadenas-ouvert")}Ouvrir le coffre du projet…</button>
+      </div>
+    </section>`;
+  }
+
+  function vueVraies() {
+    const p = projetActif();
+    if (!p) return vueAccueil();
+    const d = etat.donnees || {};
+    return `<section class="page">
+      <h1 class="titre-page">Travailler sur les vraies données, sans IA</h1>
+      <p class="sous-titre">${html(p.nom)}</p>
+      <div class="suite coffre-ouvert">
+        <h3>Ferme d’abord tes outils d’IA</h3>
+        <p>Sosie prépare dans le coffre une copie de travail : tes scripts et tes vraies données, aux mêmes noms que le sosie. Ton code s’y lance tel quel. Le coffre reste ouvert jusqu’à ce que tu le refermes.</p>
+        <div class="rangee">
+          ${d.rstudio ? `<button class="bouton principal" type="button" data-action="seance" data-outil="rstudio">Ouvrir dans RStudio</button>` : ""}
+          <button class="bouton${d.rstudio ? "" : " principal"}" type="button" data-action="seance" data-outil="dossier">Ouvrir le dossier</button>
+          <button class="bouton discret" type="button" data-action="retour-projet">Annuler</button>
+        </div>
+      </div>
+      <div class="suite">
+        <h3>Besoin de tes fichiers ailleurs ?</h3>
+        <p>Sosie peut en sortir une copie, dans le dossier de ton choix, hors du projet. Cette copie n’est plus protégée par le coffre : garde-la loin de tes outils d’IA.</p>
+        <div class="rangee"><button class="bouton prudence" type="button" data-action="recuperer">Récupérer une copie hors du coffre…</button></div>
       </div>
     </section>`;
   }
@@ -517,13 +548,12 @@
   function suite(t) {
     if (!t.fini) return `<div class="progression"><span class="rouage"></span><strong id="etape-courante">${html(t.etape || "Démarrage…")}</strong></div>`;
     const retour = `<button class="bouton discret" type="button" data-action="retour-projet">Revenir au projet</button>`;
-    const code = (principal) => boutonCode(principal ? "bouton principal" : "bouton");
     const coffreOuvert = etat.donnees && etat.donnees.coffre && etat.donnees.coffre.existe && !etat.donnees.coffre.ferme;
     if (t.code !== 0) {
       const aide = t.genre === "executer"
         ? "Le détail technique ci-dessous dit pourquoi. L’IA peut lire le journal du script, sans aucune donnée, dans <code>resultats_verifies/</code> : demande-lui de le corriger."
         : "Le détail technique ci-dessous dit pourquoi et quoi faire.";
-      return carte("echec", "Ça n’a pas marché", aide, (t.genre === "executer" ? code(true) : "") + retour);
+      return carte("echec", "Ça n’a pas marché", aide, (t.genre === "executer" ? boutonsOutils(true) : "") + retour);
     }
     if (t.genre === "seance") {
       if (!coffreOuvert) return carte("", "Séance terminée", "Le coffre est refermé à clé.", retour);
@@ -540,10 +570,10 @@
         listeVerdicts(t));
     }
     if (t.genre === "creer" || t.genre === "ajouter" || t.genre === "nouveau") {
-      return carte("", "Le sosie est prêt", "L’IA peut maintenant écrire ton code dessus.", code(true) + retour);
+      return carte("", "Le sosie est prêt", "Ouvre le projet avec ton outil et ton IA : elle écrira ton code dessus.", boutonsOutils(true) + retour);
     }
     if (t.genre === "exemple") {
-      return carte("", "Le projet d’exemple est prêt", "Des données fictives au coffre, leur sosie et un script d’exemple : essaie « Lancer un script… ».", `<button class="bouton principal" type="button" data-action="retour-projet">Voir le projet</button>${code(false)}`);
+      return carte("", "Le projet d’exemple est prêt", "Des données fictives au coffre, leur sosie et un script d’exemple : essaie chaque étape sans risque.", `<button class="bouton principal" type="button" data-action="retour-projet">Voir le projet</button>`);
     }
     if (t.genre === "etat") return carte("", "Vérification terminée", "Le détail est juste en dessous.", retour);
     return carte("", "Terminé", "", retour);
@@ -797,6 +827,33 @@
     async montrer(b) {
       await commande("montrer", b.dataset.chemin);
     },
+    async "dossier-projet"() {
+      const p = projetActif();
+      if (p) await commande("montrer", p.racine);
+    },
+    async "rstudio-projet"() {
+      const p = projetActif();
+      if (p) await commande("ouvrir-rstudio", p.racine);
+    },
+    travailler() {
+      if (projetActif()) afficher("vraies");
+    },
+    async recuperer() {
+      const p = projetActif();
+      if (!p) return;
+      const dossier = await choisirDossier("Où mettre la copie de tes vraies données ? Choisis un dossier hors du projet.", "");
+      if (!dossier) return;
+      const sortie = String(await commande("exporter-donnees", p.racine, dossier.replace(/[\\/]+$/, "")) || "").trim();
+      const cible = sortie.split(/\r?\n/).pop();
+      await rafraichir(false);
+      etat.info = {
+        titre: "Une copie est sortie du coffre",
+        chemin: cible,
+        corps: `<h3>Tes vraies données sont ici</h3><p><code>${html(cible)}</code></p><p>${Explorateur()} vient de s’ouvrir dessus. Cette copie n’est plus protégée : garde-la hors du projet et loin de tes outils d’IA, et supprime-la quand tu n’en as plus besoin.</p>`,
+        boutons: `<button class="bouton" type="button" data-action="retour-projet">Revenir au projet</button>`,
+      };
+      afficher("info");
+    },
     async resultats() {
       const p = projetActif();
       if (p) await commande("montrer-resultats", p.racine);
@@ -993,7 +1050,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "F5" || ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "r")) e.preventDefault();
-    if (e.key === "Escape" && ["nouveau", "ajouter", "info"].includes(etat.vue)) actions["retour-projet"]();
+    if (e.key === "Escape" && ["nouveau", "ajouter", "info", "vraies"].includes(etat.vue)) actions["retour-projet"]();
     if (e.key === "Enter" && e.target.id === "nom-projet") {
       const b = contenu.querySelector("[data-action='creer-projet']");
       if (b && !b.disabled) b.click();
@@ -1096,7 +1153,7 @@
       exiger(ferme() && etat.vue === "projet", "coffre non refermé");
     });
     await etape("résultats pour l’IA", async () => {
-      await cliquer('.pied-projet [data-action="resultats"]');
+      await cliquer('.montrer-ia [data-action="resultats"]');
     });
     await etape("revérifier", async () => {
       await cliquer('.pied-projet [data-action="verifier"]');
@@ -1112,11 +1169,34 @@
       await cliquer('#suite [data-action="retour-projet"]');
     });
     await etape("séance sans IA", async () => {
+      await cliquer('.etape [data-action="travailler"]');
+      exiger(etat.vue === "vraies", "page des vraies données absente");
+      await cliquer('#contenu [data-action="retour-projet"]');
+      exiger(etat.vue === "projet", "annulation impossible");
+      await cliquer('.etape [data-action="travailler"]');
       await cliquer('[data-action="seance"][data-outil="dossier"]');
       exiger(!ferme(), "coffre fermé pendant la séance");
       await cliquer('#suite [data-action="refermer"]');
       exiger(ferme(), "coffre non refermé après la séance");
       await cliquer('#suite [data-action="retour-projet"]');
+    });
+    await etape("copie hors du coffre", async () => {
+      await cliquer('.etape [data-action="travailler"]');
+      Essai.dossiers.push(projetActif().racine);
+      etat.derniereErreur = null;
+      bouton('[data-action="recuperer"]').click();
+      await pause(60);
+      await attendre(() => etat.occupe === 0, "copie dans le projet");
+      exiger(/hors du projet/.test(etat.derniereErreur || ""), "copie dans le projet acceptée");
+      await rafraichir(false);
+      exiger(ferme(), "coffre resté ouvert après le refus");
+      await cliquer('#contenu [data-action="retour-projet"]');
+      await cliquer('.etape [data-action="travailler"]');
+      Essai.dossiers.push(etat.donnees.dossier_projets);
+      await cliquer('[data-action="recuperer"]');
+      exiger(etat.vue === "info" && /vraies données/.test(etat.info.chemin || ""), "copie non faite");
+      exiger(ferme(), "coffre resté ouvert après la copie");
+      await cliquer('#contenu [data-action="retour-projet"]');
     });
     await etape("ouvrir le coffre", async () => {
       await cliquer('[data-action="ouvrir-coffre"]');
@@ -1126,7 +1206,9 @@
       exiger(ferme() && etat.vue === "projet", "coffre non refermé");
     });
     await etape("ouvrir le code", async () => {
-      await cliquer('.etape [data-action="vscode"]');
+      if (etat.donnees.vscode) await cliquer('.etape [data-action="vscode"]');
+      if (etat.donnees.rstudio) await cliquer('.etape [data-action="rstudio-projet"]');
+      await cliquer('.etape [data-action="dossier-projet"]');
       await cliquer('#contenu [data-action="montrer"]');
     });
     await etape("nouveau projet", async () => {
@@ -1206,7 +1288,7 @@
       await cliquer(`.projets [data-racine="${CSS.escape(projetNomme("ESSAI_FENETRE").racine)}"]`);
       await cliquer(`.projets [data-racine="${CSS.escape(exemple().racine)}"]`);
     });
-    const permises = ["reparer"].concat(surWindows() ? ["spotlight"] : []);
+    const permises = ["reparer"].concat(surWindows() ? ["spotlight"] : [], etat.donnees.vscode ? [] : ["vscode"], etat.donnees.rstudio ? [] : ["rstudio-projet"]);
     const jamais = Object.keys(actions).filter((a) => !etat.essayees.has(a) && !permises.includes(a));
     exiger(!jamais.length, `boutons jamais essayés : ${jamais.join(", ")}`);
     exiger(ferme(), "coffre resté ouvert à la fin");

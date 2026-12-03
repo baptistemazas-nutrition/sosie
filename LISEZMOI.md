@@ -156,9 +156,11 @@ Les résultats vérifiés arrivent dans `resultats_verifies/` ; tous les vrais r
 ## Au quotidien
 
 Dans l'application, chaque projet a sa page, en trois étapes : **tes vraies données, au coffre** (« Ajouter des
-données… »), **ton code, avec l'IA** (« Ouvrir dans VS Code ») et **ton code, sur les vraies données** (« Lancer un
-script… », puis « Voir les vrais résultats »). L'étape à faire est mise en avant. Les mêmes étapes, en ligne de
-commande :
+données… ») ; **ton code, avec l'IA**, dans l'outil de ton choix (« Ouvrir dans VS Code », « Ouvrir dans RStudio »
+ou « Ouvrir le dossier du projet ») ; **ton code, sur les vraies données** : ton IA fermée, tu reprends ton code
+dans ton logiciel (« Travailler sur les vraies données… », voir plus bas), ou tu en sors une copie (« Récupérer une
+copie hors du coffre… »). L'étape à faire est mise en avant. Pour montrer des résultats à l'IA, « Lancer un
+script… » les fait vérifier d'abord. Les mêmes étapes, en ligne de commande :
 
 1. **Créer le projet**, dans le dossier où tu ranges tes projets de recherche :
    ```
@@ -251,9 +253,9 @@ Pour explorer toi-même les vraies données, ou faire tourner ton script pas à 
 qu'aucune IA ne les voie :
 
 1. Ferme les outils d'IA (VS Code, ChatGPT, Claude…).
-2. Dans Sosie, sur la page du projet : « Travailler sur les vraies données, sans IA », puis « Ouvrir dans
-   RStudio » ou « Ouvrir le dossier ». En ligne de commande : `sosie seance --rstudio` (`sosie seance --ouvrir`
-   ouvre seulement le dossier).
+2. Dans Sosie, sur la page du projet : « Travailler sur les vraies données… », puis « Ouvrir dans RStudio » ou
+   « Ouvrir le dossier ». En ligne de commande : `sosie seance --rstudio` (`sosie seance --ouvrir` ouvre seulement
+   le dossier).
 3. Sosie prépare dans le coffre une copie de travail : tes scripts et les vraies données, aux mêmes noms que le
    sosie (`donnees/…`). Ton script s'y lance tel quel ; ce qu'il écrit dans `resultats/` reste dans le coffre. Avec
    RStudio, rien n'est enregistré dans `.RData`.
@@ -261,6 +263,10 @@ qu'aucune IA ne les voie :
 5. Quand tu as fini, ferme ton logiciel, reviens dans Sosie et clique sur « J'ai fini : refermer le coffre à
    clé ». Si tu quittes Sosie, le coffre se referme aussi (en ligne de commande : appuie sur Entrée dans le
    terminal).
+
+Le coffre n'est pas une prison : sur la même page, « Récupérer une copie hors du coffre… » copie tes vraies
+données dans le dossier de ton choix (hors du projet, que l'IA lit). Cette copie n'est plus protégée : garde-la loin
+de tes outils d'IA et supprime-la quand tu n'en as plus besoin.
 
 Attention, RStudio a désormais ses propres assistants d'IA : Posit Assistant, qui voit les tableaux chargés dans ta
 session, et Copilot. Laisse-les coupés (*Tools › Global Options › Assistant › None*) : Sosie te prévient s'il les

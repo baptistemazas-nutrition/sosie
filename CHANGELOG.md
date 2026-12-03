@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.7.0 — décembre 2026
+
+- **L'IA écrit ton code ; ensuite, il est à toi.** La page du projet le dit sans détour. Étape 2, *ton code, avec l'IA* : dans l'outil de ton choix (VS Code, RStudio, Positron, Cursor…), sur le sosie. Étape 3, *ton code, sur les vraies données* : ton IA fermée, tu reprends ton code sur tes vraies données, dans ton logiciel habituel.
+- **« Ouvrir dans RStudio »** à côté de « Ouvrir dans VS Code » quand RStudio est installé : le projet s'ouvre avec son fichier `.Rproj` (créé s'il manque), pour que `donnees/…` se lise tel quel. « Ouvrir le dossier du projet » sert pour tout autre logiciel.
+- **« Travailler sur les vraies données… »** : après un rappel de fermer ses outils d'IA, Sosie ouvre dans RStudio, ou dans le Finder (l'Explorateur sur Windows), une copie de travail préparée dans le coffre : tes scripts et tes vraies données, aux mêmes noms que le sosie. Ton code s'y lance sans rien changer.
+- **Le coffre n'est pas une prison** : « Récupérer une copie hors du coffre… » copie tes vraies données dans le dossier de ton choix, puis referme le coffre à clé et ouvre la copie. Sosie refuse le dossier du projet (l'IA le lit) et le coffre lui-même, et rappelle que la copie n'est plus protégée : à garder loin des outils d'IA, à supprimer quand on n'en a plus besoin.
+- **Le lancement vérifié devient facultatif** : « Lancer un script… » passe dans l'encadré « Montrer des résultats à l'IA », pour faire interpréter des résultats réels par l'IA : Sosie lance le script dans le coffre et ne lui copie que les résultats sans risque.
+- Guides, site et README suivent ce parcours. Le parcours automatique de la fenêtre essaie les nouveaux boutons, dont la copie hors du coffre (refusée dans le projet, réussie ailleurs, coffre refermé ensuite), dans l'aperçu et dans la vraie application sur Mac et sur Windows.
+
 ## 1.6.0 — décembre 2026
 
 - **Un slogan, et un seul parcours** : « Ton code avec l'IA. Tes données sans elle. » La page d'accueil, chaque page de projet, le site, les guides et les images suivent les mêmes trois étapes : *tes vraies données, au coffre* ; *ton code, avec l'IA* ; *ton code, sur les vraies données*. L'étape à faire est mise en avant ; quand le sosie est prêt et qu'aucun script n'existe encore, Sosie propose une première demande à copier pour l'IA.

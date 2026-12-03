@@ -129,11 +129,15 @@ function Nettoyer-Nom([string]$Nom) {
     return $n
 }
 
-function RStudio-Installe {
+function Chemin-RStudio {
     foreach ($base in @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, $env:ProgramW6432)) {
-        if ($base -and (Test-Path -LiteralPath (Join-Path $base "RStudio\rstudio.exe"))) { return $true }
+        if ($base -and (Test-Path -LiteralPath (Join-Path $base "RStudio\rstudio.exe"))) { return (Join-Path $base "RStudio\rstudio.exe") }
     }
-    return $false
+    return $null
+}
+
+function RStudio-Installe {
+    return [bool](Chemin-RStudio)
 }
 
 function Ouvrir-VSCode([string]$Racine) {
@@ -928,9 +932,14 @@ function Tache-En-Cours {
     return $false
 }
 
+function Chemin-Complet([string]$Chemin) {
+    return ([IO.Path]::GetFullPath($Chemin).TrimEnd('\') + '\')
+}
+
 function Commande-Interface($Liste) {
     $l = @($Liste | ForEach-Object { [string]$_ })
     $valeur = $(if ($l.Count -gt 1) { $l[1] } else { "" })
+    $retour = ""
     switch ($l[0]) {
         "ouvrir-vscode" { Ouvrir-VSCode $valeur | Out-Null }
         "montrer" {
@@ -966,6 +975,40 @@ function Commande-Interface($Liste) {
             if (-not (Test-Path -LiteralPath $cible)) { $cible = $derniere.FullName }
             Start-Process -FilePath "explorer.exe" -ArgumentList "`"$cible`""
         }
+        "ouvrir-rstudio" {
+            $rstudio = Chemin-RStudio
+            if (-not $rstudio) { throw "RStudio est introuvable." }
+            $rproj = Get-ChildItem -LiteralPath $valeur -Filter "*.Rproj" -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -First 1
+            if ($rproj) { $rproj = $rproj.FullName } else {
+                $rproj = Join-Path $valeur ((Split-Path -Leaf $valeur) + ".Rproj")
+                [IO.File]::WriteAllText($rproj, "Version: 1.0`r`n`r`nRestoreWorkspace: No`r`nSaveWorkspace: No`r`nAlwaysSaveHistory: No`r`n`r`nEnableCodeIndexing: Yes`r`nUseSpacesForTab: Yes`r`nNumSpacesForTab: 2`r`nEncoding: UTF-8`r`n", $Utf8SansBom)
+            }
+            Start-Process -FilePath $rstudio -ArgumentList "`"$rproj`""
+        }
+        "exporter-donnees" {
+            Exiger-Sosie-Interface
+            $destination = $(if ($l.Count -gt 2) { $l[2] } else { "" })
+            if (-not $destination -or -not (Test-Path -LiteralPath $destination -PathType Container)) { throw "Dossier introuvable : $destination" }
+            $complet = Chemin-Complet $destination
+            if ($complet.StartsWith((Chemin-Complet $valeur), [StringComparison]::OrdinalIgnoreCase)) { throw "Choisis un dossier hors du projet : l'IA lit tout ce qui s'y trouve." }
+            if ($complet.StartsWith((Chemin-Complet (Chemin-Coffre)), [StringComparison]::OrdinalIgnoreCase)) { throw "Choisis un dossier hors du coffre." }
+            & $Sosie coffre ouvrir --silencieux | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Le coffre n'a pas pu être ouvert." }
+            $cible = Join-Path $destination ((Split-Path -Leaf $valeur) + " - vraies données")
+            try {
+                $source = Join-Path (Coffre-Projet $valeur) "donnees"
+                if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Ce projet n'a pas encore de vraies données au coffre." }
+                if (Test-Path -LiteralPath $cible) { $cible = $cible + " " + (Get-Date -Format "yyyy-MM-dd_HH'h'mmss") }
+                [IO.Directory]::CreateDirectory($cible) | Out-Null
+                Get-ChildItem -LiteralPath $source -Force | Where-Object { -not $_.Name.StartsWith(".") } | ForEach-Object {
+                    Copy-Item -LiteralPath $_.FullName -Destination $cible -Recurse -Force -ErrorAction Stop
+                }
+            } finally {
+                & $Sosie coffre fermer --silencieux | Out-Null
+            }
+            Start-Process -FilePath "explorer.exe" -ArgumentList "`"$cible`""
+            $retour = $cible
+        }
         "ouvrir-coffre" {
             Exiger-Sosie-Interface
             & $Sosie coffre ouvrir --silencieux | Out-Null
@@ -974,7 +1017,7 @@ function Commande-Interface($Liste) {
         }
         default { throw "Action inconnue : $($l[0])" }
     }
-    return ""
+    return $retour
 }
 
 function Exiger-Sosie-Interface {
