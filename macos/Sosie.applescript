@@ -6,7 +6,7 @@ on run
 		if button returned of r is "Installer" then lancer(aide, {"reparer"})
 		return
 	end if
-	set actions to {"Nouveau projet (première base de données)", "Ajouter de vraies données à un projet", "Refaire le sosie d'un projet", "Lancer un script sur les vraies données", "Vérifier les derniers résultats", "Ouvrir un projet dans VS Code", "Ouvrir le coffre d'un projet (vraies données)", "État et protection d'un projet", "Essayer avec des données d'exemple", "Mode d'emploi", "Réparer ou mettre à jour sosie"}
+	set actions to {"Nouveau projet (première base de données)", "Ajouter de vraies données à un projet", "Refaire le sosie d'un projet", "Lancer un script sur les vraies données", "Vérifier les derniers résultats", "Travailler sur les vraies données, sans IA (RStudio, SPSS, Stata…)", "Ouvrir un projet dans VS Code", "Ouvrir le coffre d'un projet (vraies données)", "État et protection d'un projet", "Essayer avec des données d'exemple", "Exclure le coffre de Spotlight (à faire une fois)", "Mode d'emploi", "Réparer ou mettre à jour sosie"}
 	set choix to choose from list actions with title "Sosie" with prompt (versionSosie & " — que veux-tu faire ?") default items {item 1 of actions} OK button name "Continuer" cancel button name "Quitter"
 	if choix is false then return
 	set choixFait to item 1 of choix
@@ -23,23 +23,27 @@ on run
 		set racine to choisirProjet(aide, "Vérifier les derniers résultats de quel projet ?")
 		if racine is not missing value then lancer(aide, {"verifier", racine})
 	else if choixFait is item 6 of actions then
+		seance(aide)
+	else if choixFait is item 7 of actions then
 		set racine to choisirProjet(aide, "Ouvrir quel projet dans VS Code ?")
 		if racine is not missing value then do shell script quoted form of aide & " ouvrir-vscode " & quoted form of racine
-	else if choixFait is item 7 of actions then
+	else if choixFait is item 8 of actions then
 		set racine to choisirProjet(aide, "Ouvrir le coffre de quel projet ? Ne le montre jamais à une IA.")
 		if racine is not missing value then
 			do shell script quoted form of aide & " ouvrir-coffre " & quoted form of racine
 			fermerCoffreQuandFini(aide, "Le coffre du projet est ouvert dans le Finder. Ne le montre jamais à une IA.")
 		end if
-	else if choixFait is item 8 of actions then
+	else if choixFait is item 9 of actions then
 		set racine to choisirProjet(aide, "État de quel projet ?")
 		if racine is not missing value then lancer(aide, {"etat", racine})
-	else if choixFait is item 9 of actions then
+	else if choixFait is item 10 of actions then
 		set dossierParent to do shell script quoted form of aide & " dossier-projets"
 		lancer(aide, {"exemple", dossierParent})
-	else if choixFait is item 10 of actions then
-		do shell script "open " & quoted form of (POSIX path of (path to resource "mode-emploi.html"))
 	else if choixFait is item 11 of actions then
+		lancer(aide, {"spotlight"})
+	else if choixFait is item 12 of actions then
+		do shell script "open " & quoted form of (POSIX path of (path to resource "mode-emploi.html"))
+	else if choixFait is item 13 of actions then
 		lancer(aide, {"reparer"})
 	end if
 end run
@@ -97,6 +101,22 @@ on lancerScript(aide)
 	end try
 	lancer(aide, {"executer", racine, POSIX path of f})
 end lancerScript
+
+on seance(aide)
+	set racine to choisirProjet(aide, "Sur quel projet travailler avec les vraies données, sans IA ?")
+	if racine is missing value then return
+	set texte to "Sosie va préparer dans le coffre une copie de travail : tes scripts et les vraies données, aux mêmes noms que le sosie. Tu pourras les ouvrir avec RStudio, SPSS, Stata, jamovi, JASP… sans assistant d'IA." & return & return & "Ferme d'abord les outils d'IA (VS Code, ChatGPT…). Quand tu auras fini, reviens dans la fenêtre du Terminal et appuie sur Entrée : le coffre se refermera à clé."
+	if (do shell script quoted form of aide & " rstudio") is "oui" then
+		set r to display dialog texte with title "Sosie — vraies données, sans IA" buttons {"Annuler", "Ouvrir le dossier", "Ouvrir dans RStudio"} default button "Ouvrir dans RStudio" cancel button "Annuler" with icon note
+	else
+		set r to display dialog texte with title "Sosie — vraies données, sans IA" buttons {"Annuler", "Ouvrir le dossier"} default button "Ouvrir le dossier" cancel button "Annuler" with icon note
+	end if
+	if button returned of r is "Ouvrir dans RStudio" then
+		lancer(aide, {"seance", racine, "rstudio"})
+	else
+		lancer(aide, {"seance", racine, "dossier"})
+	end if
+end seance
 
 on choisirDonnees(question)
 	set r to display dialog (question & return & return & "Choisis le ou les fichiers (CSV, Excel, SAS, SPSS, Stata, Parquet, R…) ou le dossier qui les contient. Ils iront dans le coffre, que tu ne montreras jamais à l'IA.") with title "Sosie — vraies données" buttons {"Plus tard", "Un dossier…", "Des fichiers…"} default button "Des fichiers…" with icon note

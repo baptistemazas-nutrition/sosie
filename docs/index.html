@@ -14,11 +14,11 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://baptistemazas-nutrition.github.io/sosie/">
 <meta property="og:title" content="Sosie — travailler avec l’IA sans lui montrer les vraies données">
-<meta property="og:description" content="Un coffre fermé à clé pour les vraies données, un jumeau fictif pour l’IA, une vérification de chaque résultat. Outil local pour Mac.">
+<meta property="og:description" content="Un coffre fermé à clé pour les vraies données, un jumeau fictif pour l’IA, une vérification de chaque résultat. Outil local pour Mac et Windows.">
 <meta property="og:image" content="https://baptistemazas-nutrition.github.io/sosie/apercu.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies. Sosie, outil local pour Mac.">
+<meta property="og:image:alt" content="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies. Sosie, outil local pour Mac et Windows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="polices/eb-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
@@ -103,6 +103,7 @@ a { color: var(--amethyste); text-decoration-thickness: 1px; text-underline-offs
 a:hover { color: var(--amethyste-fonce); }
 :focus-visible { outline: 2.5px solid var(--amethyste); outline-offset: 3px; border-radius: 6px; }
 code, kbd { font-family: var(--mono); font-size: .9em; }
+kbd { padding: 1px 6px; border-radius: 6px; background: var(--feuille); color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait), 0 1px 0 var(--trait); white-space: nowrap; }
 p code, li code, dd code, summary code { background: var(--brume); border-radius: 5px; padding: .06em .28em; }
 .contenant { width: min(1180px, 100%); margin-inline: auto; padding-inline: 28px; }
 .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -467,12 +468,12 @@ footer.pied .mentions a { color: var(--coffre-doux); }
 
 <header class="heros">
   <div class="contenant">
-    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac, version 1.3.2</p>
+    <p class="statut"><svg aria-hidden="true"><use href="#i-mac"/></svg>Outil local pour Mac et Windows, version 1.4.0</p>
     <h1 class="double" data-double="Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.">Travaille avec l’IA sur tes bases, sans jamais lui montrer les vraies.</h1>
     <div class="heros-bas">
       <p class="chapo">Sosie range tes vraies données dans un coffre fermé à clé, fabrique un jumeau fictif de ta base pour que l’IA écrive les scripts dessus, puis vérifie tout ce qui ressort avant de le lui montrer.</p>
       <div class="actions">
-        <a class="bouton principal" href="#installer">Installer sur mon Mac</a>
+        <a class="bouton principal" href="#installer">Installer sur mon ordinateur</a>
         <a class="bouton second" href="#demo">Voir la démonstration</a>
         <p class="compatibles">Avec l’IA de ton choix : Claude, ChatGPT, Copilot, Mistral, Gemini…</p>
       </div>
@@ -486,7 +487,7 @@ footer.pied .mentions a { color: var(--coffre-doux); }
   <div class="contenant">
     <div class="tete">
       <h2>Un cycle en quatre temps</h2>
-      <p class="intro">Choisis une étape pour voir qui fait quoi. Les vraies données restent sur ton Mac, dans le coffre ; l’IA ne reçoit que le sosie et des résultats vérifiés.</p>
+      <p class="intro">Choisis une étape pour voir qui fait quoi. Les vraies données restent sur ton ordinateur, dans le coffre ; l’IA ne reçoit que le sosie et des résultats vérifiés.</p>
     </div>
     <ol class="cycle">
       <li><button class="etape" type="button" aria-pressed="true" aria-controls="detail-0" data-etape="0"><span class="num">1</span><span class="nom">Le coffre</span><span class="resume">Tes vraies données, fermées à clé.</span></button></li>
@@ -616,33 +617,35 @@ SEMA-0107,KONATE M.,98.1</pre>
   <div class="contenant">
     <div class="tete">
       <h2>Prêt en quelques minutes</h2>
-      <p class="intro">Il faut un Mac (macOS 12 ou plus récent) et une connexion à Internet le temps de l’installation. Tout s’installe dans ton dossier personnel, sans mot de passe administrateur.</p>
+      <p class="intro">Sur Mac (macOS 12 ou plus récent) ou sur un PC (Windows 10 ou 11), avec une connexion à Internet le temps de l’installation. Une ligne à copier, et tout s’installe dans ton compte, sans droits d’administrateur.</p>
     </div>
     <div class="onglets" role="tablist" aria-label="Façons d’installer Sosie">
-      <button role="tab" type="button" id="onglet-desktop" aria-selected="true" aria-controls="p-desktop">GitHub Desktop</button>
-      <button role="tab" type="button" id="onglet-terminal" aria-selected="false" aria-controls="p-terminal" tabindex="-1">Terminal</button>
-      <button role="tab" type="button" id="onglet-zip" aria-selected="false" aria-controls="p-zip" tabindex="-1">Sans GitHub</button>
+      <button role="tab" type="button" id="onglet-mac" aria-selected="true" aria-controls="p-mac">Mac</button>
+      <button role="tab" type="button" id="onglet-windows" aria-selected="false" aria-controls="p-windows" tabindex="-1">Windows</button>
+      <button role="tab" type="button" id="onglet-zip" aria-selected="false" aria-controls="p-zip" tabindex="-1">Sans copier de ligne</button>
     </div>
-    <div class="panneau" id="p-desktop" role="tabpanel" aria-labelledby="onglet-desktop">
+    <div class="panneau" id="p-mac" role="tabpanel" aria-labelledby="onglet-mac">
       <ol class="pas">
-        <li><b>Clone le dépôt</b><p>Dans GitHub Desktop, choisis <span class="chemin">File › Clone Repository… › URL</span>, puis colle :</p><div class="commande"><code>https://github.com/baptistemazas-nutrition/sosie</code><button class="copier" type="button">Copier</button></div></li>
-        <li><b>Lance l’installation</b><p>Dans le dossier cloné (<span class="chemin">Repository › Show in Finder</span>), double-clique sur <code>Installer Sosie.command</code>. Une fenêtre de Terminal installe l’outil, le coffre fermé à clé, la protection et l’application, puis fait un essai complet sur des données fictives.</p></li>
-        <li><b>Ouvre Sosie</b><p>L’application est dans le Dock ; Spotlight la trouve aussi. Choisis <span class="chemin">Nouveau projet</span>, donne un nom, indique ta base : elle part dans le coffre, le sosie est fabriqué et le projet s’ouvre dans VS Code.</p></li>
+        <li><b>Ouvre le Terminal</b><p>Appuie sur <kbd>⌘</kbd> <kbd>Espace</kbd>, tape « Terminal », puis <kbd>Entrée</kbd>.</p></li>
+        <li><b>Colle cette ligne et appuie sur Entrée</b><div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/baptistemazas-nutrition/sosie/main/macos/installer-en-ligne.sh | bash</code><button class="copier" type="button">Copier</button></div><p>Elle installe l’outil, le coffre fermé à clé, la protection et l’application Sosie, puis fait un essai complet sur des données fictives. Pas d’alerte de sécurité : rien ne passe par le navigateur.</p></li>
+        <li><b>Ouvre Sosie</b><p>L’application est dans le Dock ; Spotlight la trouve aussi. Choisis d’abord <span class="chemin">Exclure le coffre de Spotlight</span> (une fois), puis <span class="chemin">Nouveau projet</span> : donne un nom, indique ta base ; elle part dans le coffre, le sosie est fabriqué et le projet s’ouvre dans VS Code.</p></li>
       </ol>
     </div>
-    <div class="panneau" id="p-terminal" role="tabpanel" aria-labelledby="onglet-terminal" hidden>
+    <div class="panneau" id="p-windows" role="tabpanel" aria-labelledby="onglet-windows" hidden>
       <ol class="pas">
-        <li><b>Clone et lance</b><p>Dans l’application Terminal :</p><div class="commande"><code>git clone https://github.com/baptistemazas-nutrition/sosie.git ~/Documents/GitHub/sosie &amp;&amp; open ~/Documents/GitHub/sosie/"Installer Sosie.command"</code><button class="copier" type="button">Copier</button></div></li>
-        <li><b>L’outil seul, sans l’application</b><p>Pour n’installer que la commande <code>sosie</code> (Mac ou Linux) :</p><div class="commande"><code>cd ~/Documents/GitHub/sosie &amp;&amp; sh installer.sh</code><button class="copier" type="button">Copier</button></div></li>
+        <li><b>Ouvre la fenêtre « Exécuter »</b><p>Appuie en même temps sur la touche <kbd>Windows</kbd> et sur <kbd>R</kbd>.</p></li>
+        <li><b>Colle cette ligne et appuie sur Entrée</b><div class="commande"><code>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/baptistemazas-nutrition/sosie/main/windows/installer.ps1 | iex"</code><button class="copier" type="button">Copier</button></div><p>Une fenêtre PowerShell installe l’outil, le coffre fermé à clé, la protection et l’application Sosie, avec ses raccourcis sur le Bureau et dans le menu Démarrer, puis fait un essai complet sur des données fictives. Pas besoin d’être administrateur du PC.</p></li>
+        <li><b>Ouvre Sosie</b><p>Depuis le Bureau ou le menu Démarrer, choisis <span class="chemin">Nouveau projet</span>, donne un nom, indique ta base : elle part dans le coffre, le sosie est fabriqué et le projet s’ouvre dans VS Code. Installe aussi R et VS Code s’ils manquent : ils s’installent sans droits d’administrateur.</p></li>
       </ol>
     </div>
     <div class="panneau" id="p-zip" role="tabpanel" aria-labelledby="onglet-zip" hidden>
       <ol class="pas">
-        <li><b>Télécharge l’archive</b><p>Télécharge <a href="https://github.com/baptistemazas-nutrition/sosie/archive/refs/heads/main.zip">sosie-main.zip</a>, puis double-clique dessus pour la décompresser.</p></li>
-        <li><b>Ouvre l’installateur</b><p>Double-clique sur <code>Installer Sosie.command</code>. macOS le bloque une première fois, car il vient d’Internet : dans <span class="chemin">Réglages Système › Confidentialité et sécurité</span>, clique sur <span class="chemin">Ouvrir quand même</span>, puis confirme. Jusqu’à macOS 14, un clic droit sur le fichier, puis <span class="chemin">Ouvrir</span>, suffit.</p></li>
+        <li><b>Télécharge l’archive</b><p>Télécharge <a href="https://github.com/baptistemazas-nutrition/sosie/archive/refs/heads/main.zip">sosie-main.zip</a>, puis décompresse-la : double-clic sur Mac, clic droit › <span class="chemin">Extraire tout</span> sur Windows.</p></li>
+        <li><b>Sur Mac, ouvre l’installateur</b><p>Double-clique sur <code>Installer Sosie.command</code>. macOS le bloque une première fois, car il vient d’Internet : dans <span class="chemin">Réglages Système › Confidentialité et sécurité</span>, clique sur <span class="chemin">Ouvrir quand même</span>, puis confirme. Jusqu’à macOS 14, un clic droit sur le fichier, puis <span class="chemin">Ouvrir</span>, suffit.</p></li>
+        <li><b>Sur Windows, ouvre l’installateur</b><p>Double-clique sur <code>windows\Installer Sosie.cmd</code>. Si Windows affiche « Windows a protégé votre ordinateur », clique sur <span class="chemin">Informations complémentaires</span>, puis <span class="chemin">Exécuter quand même</span>.</p></li>
       </ol>
     </div>
-    <p class="note">À faire une fois, quelle que soit la méthode : exclus le coffre de Spotlight, pour que son contenu n’entre jamais dans l’index de recherche du Mac. Dans <span class="chemin">Réglages Système › Spotlight</span>, clique en bas sur <span class="chemin">Recherche et confidentialité…</span>, puis sur <span class="chemin">+</span> et choisis le dossier <code>Coffre</code> de ton dossier personnel.</p>
+    <p class="note">Sur Mac, à faire une fois : exclus le coffre de Spotlight, pour que son contenu n’entre jamais dans l’index de recherche. Dans Sosie, choisis <span class="chemin">Exclure le coffre de Spotlight</span> : l’application ouvre le coffre et les réglages, où tu cliques sur <span class="chemin">Recherche et confidentialité…</span>, puis sur <span class="chemin">+</span>, et tu choisis le dossier <code>Coffre</code>. Sur Windows, Sosie exclut lui-même le coffre de la recherche.</p>
   </div>
 </section>
 
@@ -650,14 +653,15 @@ SEMA-0107,KONATE M.,98.1</pre>
   <div class="contenant">
     <div class="tete">
       <h2>L’application, ou une commande</h2>
-      <p class="intro">Les actions du quotidien existent aussi en commandes, à taper dans le terminal de VS Code, dans le dossier du projet. Celles qui touchent aux vraies données refusent de tourner si c’est une IA qui les lance : c’est toi qui les tapes.</p>
+      <p class="intro">Les actions du quotidien existent aussi en commandes, à taper dans le dossier du projet. Celles qui touchent aux vraies données refusent de tourner si c’est une IA qui les lance, et demandent ta confirmation dans une fenêtre quand elles viennent d’un éditeur où une IA peut taper des commandes : c’est toi qui les lances.</p>
     </div>
     <ul class="lignes">
       <li><div><b>Refaire le sosie</b><p>Après un changement des vraies données ou une mise à jour de Sosie.</p></div><div class="commande"><code>sosie creer</code><button class="copier" type="button">Copier</button></div></li>
-      <li><div><b>Lancer un script sur les vraies données</b><p>Le script écrit par l’IA, une fois qu’il tourne sur le sosie. Internet lui est coupé.</p></div><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Lancer un script sur les vraies données</b><p>Le script écrit par l’IA, une fois qu’il tourne sur le sosie. Sur Mac, Internet lui est coupé ; sur Windows, Sosie vérifie avant qu’il n’y fait pas appel.</p></div><div class="commande"><code>sosie executer scripts/analyse.R</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Vérifier les résultats</b><p>Copie dans <code>resultats_verifies/</code> ce qui peut être montré à l’IA.</p></div><div class="commande"><code>sosie verifier</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>État et protection</b><p>Coffre fermé ou non, sosie, dernières exécutions, protection.</p></div><div class="commande"><code>sosie etat</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Regarder tes vraies données</b><p>Ouvre le coffre pour y déposer ou regarder des fichiers.</p></div><div class="commande"><code>sosie coffre ouvrir</code><button class="copier" type="button">Copier</button></div></li>
+      <li><div><b>Travailler sans IA sur les vraies données</b><p>Copie de travail dans le coffre, à ouvrir avec RStudio, SPSS, Stata, jamovi ou JASP ; refermée à clé quand tu as fini.</p></div><div class="commande"><code>sosie seance --rstudio</code><button class="copier" type="button">Copier</button></div></li>
       <li><div><b>Refermer le coffre à clé</b><p>Sosie le fait seul après chaque action ; à faire si tu l’as ouvert toi-même.</p></div><div class="commande"><code>sosie coffre fermer</code><button class="copier" type="button">Copier</button></div></li>
     </ul>
   </div>
@@ -669,7 +673,7 @@ SEMA-0107,KONATE M.,98.1</pre>
       <h2>Six réflexes</h2>
     </div>
     <ul class="regles">
-      <li><span class="motif" aria-hidden="true"></span><div><b>Le coffre, et seulement lui</b><p>Les vraies données ne vivent que dans <code>~/Coffre</code> : Sosie les y déplace pour toi.</p></div></li>
+      <li><span class="motif" aria-hidden="true"></span><div><b>Le coffre, et seulement lui</b><p>Les vraies données ne vivent que dans le dossier <code>Coffre</code> de ton dossier personnel : Sosie les y déplace pour toi.</p></div></li>
       <li><span class="motif" aria-hidden="true"></span><div><b>Le coffre reste fermé</b><p>Sosie le referme à clé après chaque action. Ne l’ajoute jamais à une IA, et referme-le si tu l’as ouvert.</p></div></li>
       <li><span class="motif" aria-hidden="true"></span><div><b>Pas de copier-coller</b><p>Ne colle jamais une vraie valeur ou un résultat non vérifié dans une conversation.</p></div></li>
       <li><span class="motif" aria-hidden="true"></span><div><b>Le projet, pas tout le disque</b><p>Ouvre ton assistant d’IA sur le dossier du projet, jamais sur tout le disque : ses consignes (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>) le guident.</p></div></li>
@@ -692,7 +696,7 @@ SEMA-0107,KONATE M.,98.1</pre>
       <li><a href="https://github.com/AI-SDC/ACRO">ACRO, issu du projet SACRO</a><p>Un contrôle automatique des résultats avant leur sortie d’un environnement sécurisé, en Python, R et Stata.</p></li>
       <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13791217/">Gehling et Heinsberg, 2026</a><p>Le même principe appliqué à l’IA générative, sous forme de recommandations : coder avec l’IA sur un jeu synthétique de même structure que le vrai.</p></li>
     </ul>
-    <p class="ajout">Sosie réunit ces briques sur ton seul Mac, sans équipe dédiée, avec un coffre pensé pour les assistants d’IA qui savent lire le disque.</p>
+    <p class="ajout">Sosie réunit ces briques sur ton seul ordinateur, Mac ou PC, sans équipe dédiée, avec un coffre pensé pour les assistants d’IA qui savent lire le disque.</p>
   </div>
 </section>
 
@@ -703,7 +707,9 @@ SEMA-0107,KONATE M.,98.1</pre>
     </div>
     <div class="questions">
       <details><summary>Ça marche avec quelle IA ?</summary><p>Avec celle que tu préfères. Un assistant de code ouvert sur le dossier du projet (Claude Code, GitHub Copilot, Cursor, Codex…) lit la fiche du sosie, écrit le script et le teste sur le sosie. Une IA de discussion (ChatGPT, Le Chat de Mistral, Gemini, l’application Claude…) l’écrit à partir de la fiche <code>FICHE_SOSIE.md</code>, que tu lui donnes. Dans les deux cas, elle ne voit que des données inventées et des résultats vérifiés. Les consignes de travail sont écrites pour chaque assistant : <code>CLAUDE.md</code> pour Claude Code, <code>GEMINI.md</code> pour Gemini CLI, <code>AGENTS.md</code> pour Codex, Cursor et GitHub Copilot.</p></details>
-      <details><summary>L’IA peut-elle quand même lire mes vraies données ?</summary><p>Pas par erreur. Le coffre est fermé à clé dès que Sosie ne s’en sert pas : toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises. Sosie refuse d’ouvrir le coffre, de fabriquer le sosie, de lancer un script ou de vérifier des résultats quand c’est une IA qui le lui demande, et ses consignes interdisent à l’IA de toucher au coffre. Avec Claude Code s’ajoutent des règles d’interdiction et un bac à sable de macOS, qui bloque l’accès même si on le lui demande. L’IA ne reçoit que le sosie (dans <code>donnees/</code>) et les résultats vérifiés (dans <code>resultats_verifies/</code>), et un fichier témoin rangé dans le coffre permet de tester la protection. Les scripts lancés sur les vraies données tournent dans un bac à sable de macOS, sans accès à Internet.</p><p>Ce verrou protège des erreurs, pas d’un programme décidé à le contourner : un logiciel lancé avec ton compte pourrait remettre les droits du coffre. Pendant qu’une action de Sosie tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert : ne demande pas alors à une IA de fouiller ton ordinateur.</p></details>
+      <details><summary>L’IA peut-elle quand même lire mes vraies données ?</summary><p>Pas par erreur. Le coffre est fermé à clé dès que Sosie ne s’en sert pas : toute lecture y est refusée aux programmes lancés avec ton compte, IA comprises. Sosie refuse d’ouvrir le coffre, de fabriquer le sosie, de lancer un script ou de vérifier des résultats quand c’est une IA qui le lui demande ; quand la commande vient d’un éditeur où une IA peut taper des commandes, il te demande de confirmer dans une fenêtre, à laquelle cette IA ne peut pas répondre. Ses consignes interdisent à l’IA de toucher au coffre. Avec Claude Code s’ajoutent des règles d’interdiction et, sur Mac, un bac à sable qui bloque l’accès même si on le lui demande. L’IA ne reçoit que le sosie (dans <code>donnees/</code>) et les résultats vérifiés (dans <code>resultats_verifies/</code>), et un fichier témoin rangé dans le coffre permet de tester la protection. Sur Mac, les scripts lancés sur les vraies données tournent dans un bac à sable, sans accès à Internet ; Windows ne permet pas cette coupure, alors Sosie cherche avant le lancement les accès à Internet du script et te les signale.</p><p>Ce verrou protège des erreurs, pas d’un programme décidé à le contourner : un logiciel lancé avec ton compte pourrait remettre les droits du coffre. Pendant qu’une action de Sosie tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert : ne demande pas alors à une IA de fouiller ton ordinateur.</p></details>
+      <details><summary>Et sur Windows ?</summary><p>Sosie s’installe sur Windows 10 et 11 en une ligne, sans droits d’administrateur, avec la même application et les mêmes commandes. Le coffre y est fermé à clé par les droits d’accès de Windows et exclu de la recherche. Deux différences : Claude Code n’a pas de bac à sable sur Windows (le verrou du coffre suffit à l’empêcher de le lire), et Internet ne peut pas être coupé pour les scripts, d’où la vérification des accès à Internet avant chaque lancement.</p></details>
+      <details><summary>Puis-je regarder les vraies données moi-même, sans IA ?</summary><p>Oui : choisis « Travailler sur les vraies données, sans IA » dans Sosie (ou <code>sosie seance</code>). Sosie prépare dans le coffre une copie de travail avec tes scripts et les vraies données, à ouvrir avec RStudio, SPSS, Stata, jamovi, JASP ou Python ; il te signale les outils d’IA ouverts et l’assistant de RStudio s’il est activé, puis referme le coffre à clé quand tu as fini. Ne recopie rien de ce que tu vois dans une IA.</p></details>
       <details><summary>Et si mon script plante sur les vraies données alors qu’il marchait sur le sosie ?</summary><p>C’est prévu : le sosie reproduit les pièges des vraies données (formats, virgules, valeurs manquantes, codes spéciaux) pour que cela arrive rarement. Si ça plante, la vérification transmet le journal d’erreur à l’IA quand il ne contient rien d’identifiant : demande-lui de lire <code>resultats_verifies/</code> et de corriger.</p></details>
       <details><summary>Quels formats sont pris en charge ?</summary><p>CSV et TXT (séparateurs, encodages et virgules décimales conservés), Excel (feuilles, en-têtes décalés), SAS (sas7bdat, xpt), SPSS (étiquettes et manquants), Stata, Parquet, Feather, R (rds, RData avec facteurs et dates), SQLite et JSON. Les extractions du SNDS sont gérées (clés de jointure, codes, dates).</p></details>
       <details><summary>Pourquoi Claude Code est-il plus bridé dans mes autres projets ?</summary><p>Par défaut, Sosie active le bac à sable de Claude Code dans tous les projets, pour qu’aucun ne puisse lire le coffre. Si cela te gêne (écriture hors du projet, <code>git push</code>, certains sites), limite-le aux projets Sosie avec <code>sosie configurer --bac-a-sable projets</code>.</p></details>
@@ -719,7 +725,7 @@ SEMA-0107,KONATE M.,98.1</pre>
   <div class="contenant">
     <div>
       <a class="marque double" data-double="Sosie" href="#">Sosie</a>
-      <p>Outil local : Sosie n’envoie aucune donnée hors de ton Mac.</p>
+      <p>Outil local : Sosie n’envoie aucune donnée hors de ton ordinateur.</p>
     </div>
     <ul>
       <li><a href="https://github.com/baptistemazas-nutrition/sosie">Code source</a></li>
@@ -845,6 +851,9 @@ function choisirOnglet(onglet) {
     autre.tabIndex = choisi ? 0 : -1;
     document.getElementById(autre.getAttribute("aria-controls")).hidden = !choisi;
   });
+}
+if (/Windows/.test(navigator.userAgent) && document.getElementById("onglet-windows")) {
+  choisirOnglet(document.getElementById("onglet-windows"));
 }
 onglets.forEach((onglet, i) => {
   onglet.addEventListener("click", () => choisirOnglet(onglet));

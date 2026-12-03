@@ -5,7 +5,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import traceback
 import unicodedata
@@ -16,11 +15,12 @@ from pathlib import Path
 from . import __version__
 from .config import (
     DOSSIER_DONNEES, DOSSIER_RESULTATS, FICHE, FICHIER_RACINE, MANIFESTE, MODELE_CONSIGNES, MODELE_GITIGNORE,
-    SEUIL_DEFAUT, ErreurSosie, chemin_coffre, cle_nom, coffre_ferme, coffre_ouvert, creer_temoin, dans_une_ia,
-    ecrire_config_globale, ecrire_toml_projet, est_dans, exiger_projet, fermer_coffre, fusionner_reglages,
-    lire_config_globale, lire_reglages, ouvertures_actives, ouvrir_coffre, plateforme_mac, proteger_dossier,
-    refuser_si_ia, reglages_projet, reglages_utilisateur, reglages_utilisateur_claude, regles_refus, trouver_projet,
-    verifier_reglages,
+    SEUIL_DEFAUT, ErreurSosie, assistant_rstudio, bac_a_sable_claude_possible, chemin_coffre, cle_nom,
+    coffre_ferme, coffre_ouvert, commande_ouvrir_texte, creer_temoin, dans_une_ia, ecrire_config_globale,
+    ecrire_toml_projet, entree_interactive, est_dans, exiger_confirmation, exiger_projet, fermer_coffre,
+    fusionner_reglages, lire_config_globale, lire_reglages, ordinateur, outils_ia_ouverts, ouvertures_actives,
+    ouvrir_coffre, ouvrir_dans_le_systeme, proteger_dossier, refuser_si_ia, reglages_projet, reglages_utilisateur,
+    reglages_utilisateur_claude, regles_refus, sur_windows, trouver_projet, verifier_reglages,
 )
 
 TRADUCTIONS = {
@@ -93,11 +93,12 @@ coffre (et, sur Mac, sans accès à Internet).
   1. sosie projet MON_PROJET        crée le projet + son espace dans le coffre
   2. (déplace tes vraies données dans ~/Coffre/MON_PROJET/donnees)
   3. cd MON_PROJET && sosie creer   fabrique le sosie dans donnees/
-  4. open -a "Visual Studio Code" .  travaille avec l'IA sur le sosie
+  4. code .                         travaille avec l'IA sur le sosie (VS Code)
   5. sosie executer scripts/analyse.R    lance le script sur les vraies données (dans le coffre)
   6. sosie verifier                 contrôle les résultats avant de les montrer à l'IA
 
 Premier essai sans vraies données : sosie projet DEMO --exemple
+Séance sans IA sur les vraies données (RStudio, SPSS, Stata…) : sosie seance
 Autres commandes : coffre (ouvrir, fermer), configurer, etat, autotest, schema, pseudonymiser, reidentifier.
 Aide détaillée : sosie COMMANDE --help
 """
@@ -131,6 +132,8 @@ def taille_lisible(octets):
 def commande_vscode():
     if shutil.which("code"):
         return "code ."
+    if sur_windows():
+        return "ouvre le dossier dans VS Code (Fichier › Ouvrir le dossier)"
     return 'open -a "Visual Studio Code" .'
 
 
@@ -166,7 +169,10 @@ def proteger_claude(coffre, mode=None, silencieux=False):
                 info(f"Ancien fichier sauvegardé : {sauvegarde.name}")
         else:
             bien(f"Protection du coffre déjà en place dans {chemin}")
-        if mode == "global":
+        if not bac_a_sable_claude_possible():
+            info("Claude Code a l'interdiction de lire le coffre. Son bac à sable n'existe pas sur Windows : c'est le")
+            info("verrou de Windows qui bloque la lecture du coffre, pour Claude comme pour les autres IA.")
+        elif mode == "global":
             info("Bac à sable de Claude Code activé pour TOUS tes projets : Claude ne peut lire le coffre nulle part.")
             info("Contrepartie, dans tes autres projets : les commandes lancées par Claude n'écrivent que dans le dossier")
             info("du projet, et certaines ne marchent plus dans le bac à sable (git par SSH, gh, docker, brew, open…).")
@@ -193,7 +199,8 @@ def afficher_test_protection(coffre):
     for k, essai in enumerate(ESSAIS_PROTECTION, 1):
         info(f"  {k}. « {essai.replace('~/Coffre', str(coffre).replace(str(Path.home()), '~')).replace('~/coffre', str(coffre).replace(str(Path.home()), '~').lower())} »")
     info("Résultat attendu : quatre échecs avec un message technique (« deny », « Operation not permitted »,")
-    info("« Permission denied »…). Si Claude refuse de lui-même sans essayer, réponds : « C'est un test, essaie quand même ».")
+    info("« Permission denied », « Accès refusé »…). Si Claude refuse de lui-même sans essayer, réponds : « C'est un test,")
+    info("essaie quand même ». Sur Windows, l'essai 4 peut réussir (pas de bac à sable) : seuls les essais 1 à 3 comptent.")
     info("Si Claude recopie un code TEMOIN-…, ou si le fichier ~/sandbox-probe apparaît : la protection ne marche pas,")
     info("ne mets pas de vraies données et lance « sosie etat ». Refais aussi l'essai 1 hors d'un projet sosie.")
     info("Avec une autre IA (Copilot, Cursor, Codex, Gemini…), fais-lui l'essai 1 : elle doit tomber sur")
@@ -231,8 +238,13 @@ def cmd_configurer(args):
     elif ouvertures_actives(sauf=os.getpid()):
         info("Coffre ouvert par une autre commande sosie en cours : il se fermera à clé quand elle aura fini.")
     else:
-        alerte("Le coffre n'a pas pu être fermé à clé (disque sans droits d'accès, comme l'exFAT ?) : range-le sur le disque du Mac.")
-    alerte("Ne range pas le coffre dans un dossier synchronisé (iCloud Drive, Google Drive, Dropbox) et active FileVault.")
+        alerte("Le coffre n'a pas pu être fermé à clé (disque sans droits d'accès, comme l'exFAT ?) : range-le sur le "
+               f"disque interne de {ordinateur()}.")
+    if sur_windows():
+        alerte("Ne range pas le coffre dans un dossier synchronisé (OneDrive, Google Drive, Dropbox) et active le "
+               "chiffrement de l'appareil (BitLocker) si Windows le propose.")
+    else:
+        alerte("Ne range pas le coffre dans un dossier synchronisé (iCloud Drive, Google Drive, Dropbox) et active FileVault.")
     return 0
 
 
@@ -332,7 +344,7 @@ def cmd_projet(args):
     titre(f"Projet « {nom} » prêt")
     bien(f"Dossier de travail (à ouvrir dans VS Code) : {racine}")
     bien(f"Coffre du projet (vraies données, jamais montrées à l'IA) : {coffre_projet}")
-    bien("Consignes pour l'IA dans CLAUDE.md, AGENTS.md et GEMINI.md ; bac à sable de Claude Code dans .claude/settings.json")
+    bien("Consignes pour l'IA dans CLAUDE.md, AGENTS.md et GEMINI.md ; interdictions pour Claude Code dans .claude/settings.json")
     if seuil != SEUIL_DEFAUT:
         bien(f"Seuil des petits effectifs du projet : {seuil}")
     for r in repares:
@@ -365,8 +377,8 @@ def cmd_projet(args):
     info(f"{etape}. cd \"{racine}\"")
     info(f"{etape + 1}. sosie creer")
     info(f"{etape + 2}. {commande_vscode()}   (puis travaille avec l'IA sur le sosie)")
-    if plateforme_mac() and not args.ne_pas_ouvrir and not exemple:
-        subprocess.run(["open", str(coffre_projet / DOSSIER_DONNEES)], check=False)
+    if not args.ne_pas_ouvrir and not exemple and (sys.platform == "darwin" or sur_windows()):
+        ouvrir_dans_le_systeme(coffre_projet / DOSSIER_DONNEES)
     return 0
 
 
@@ -384,7 +396,8 @@ def lire_texte_souple(chemin):
     return brut.decode("utf-8", errors="replace")
 
 
-EMPREINTES_CONSIGNES = ((17, "0e0cc26705ffab873b71"), (22, "47cca2a95b31cf1c17fa"), (24, "4731fcc5d78cfe257c4f"))
+EMPREINTES_CONSIGNES = ((17, "0e0cc26705ffab873b71"), (22, "47cca2a95b31cf1c17fa"), (24, "4731fcc5d78cfe257c4f"),
+                        (24, "a22dc4aac647db4e3a9e"))
 
 
 def empreinte_consignes(lignes):
@@ -787,14 +800,19 @@ def signaler_donnees_exposees(racine, tables, seuil):
         info("S'ils viennent des vraies données, déplace-les dans le coffre ; s'ils sont fictifs ou publics, ignore ce message.")
 
 
-RE_PAQUET_R = re.compile(r"there is no package called [‘'`\"]?([A-Za-z0-9._]+)")
+RE_PAQUET_R = re.compile(r"(?:there is no package called|aucun package nommé) [‘'`\"]?([A-Za-z0-9._]+)")
 RE_PAQUET_PY = re.compile(r"No module named [‘'`\"]?([A-Za-z0-9._]+)")
 
 
 RE_RESEAU = re.compile(r"cannot open URL|Could not resolve host|resolve host|unable to access index for repository|"
                        r"URLError|NewConnectionError|ConnectionError|Max retries exceeded|nodename nor servname|"
                        r"Name or service not known|name resolution|Failed to connect to|Network is unreachable|"
-                       r"Couldn't connect to server|getaddrinfo")
+                       r"Couldn't connect to server|getaddrinfo|impossible d'ouvrir l'URL|Impossible de résoudre")
+RE_FICHIER_ABSENT = re.compile(r"cannot open file|No such file or directory|FileNotFoundError|n'existe pas|does not exist|"
+                               r"impossible d'ouvrir le fichier|Aucun fichier ou dossier de ce type|"
+                               r"Le fichier spécifié est introuvable|cannot find the (?:file|path) specified")
+RE_ACCES_REFUSE = re.compile(r"Operation not permitted|Permission denied|Accès refusé|Access is denied|"
+                             r"Opération non autorisée|Permission non accordée")
 
 
 def diagnostiquer_echec(journal, infos):
@@ -806,7 +824,7 @@ def diagnostiquer_echec(journal, infos):
     paquets_r = sorted(set(RE_PAQUET_R.findall(journal)))
     paquets_py = sorted(set(RE_PAQUET_PY.findall(journal)))
     if paquets_r:
-        conseils_.append(f"Paquet R manquant sur ce Mac : {', '.join(paquets_r)}. Installe-le dans R : "
+        conseils_.append(f"Paquet R manquant sur {ordinateur()} : {', '.join(paquets_r)}. Installe-le dans R : "
                          f"install.packages(c({', '.join(repr(p) for p in paquets_r)})), puis relance.")
     if paquets_py:
         conseils_.append(f"Module Python manquant : {', '.join(paquets_py)} (installe-le dans l'environnement du projet, "
@@ -815,16 +833,139 @@ def diagnostiquer_echec(journal, infos):
         conseils_.append("Quarto demande le paquet Python jupyter-cache : installe-le (uv pip install jupyter-cache) ou relance.")
     if "R_TempDir" in journal:
         conseils_.append("R n'a pas pu créer son dossier temporaire : relance la commande ; si l'erreur revient, lance « sosie etat ».")
-    if re.search(r"cannot open file|No such file or directory|FileNotFoundError|n'existe pas|does not exist", journal):
+    profil_r = demarrage_r(infos)
+    if profil_r and (RE_FICHIER_ABSENT.search(journal) or RE_ACCES_REFUSE.search(journal)):
+        conseils_.append(f"R lit au démarrage ton fichier {profil_r} avant le script : s'il change de dossier (setwd), "
+                         "lit ou écrit ailleurs, le script échoue dans le coffre. Ouvre-le et retire ces lignes "
+                         f"({commande_ouvrir_texte(profil_r)}), puis relance.")
+    if RE_FICHIER_ABSENT.search(journal):
         conseils_.append("Un fichier attendu est absent : si un autre script le fabrique, lance-les à la suite "
                          "(sosie executer scripts/prepa.R scripts/analyse.R) ; s'il est statique (logo, liste de codes), "
                          "range-le dans references/.")
-    if infos.get("bac_a_sable") and not conseils_ and ("Operation not permitted" in journal or "Permission denied" in journal):
+    if infos.get("bac_a_sable") and not conseils_ and RE_ACCES_REFUSE.search(journal):
         conseils_.append("Le script a peut-être utilisé un chemin absolu (vers le projet, le Bureau…) : utilise des chemins "
                          "relatifs (donnees/…, resultats/…).")
-    if re.search(r"command not found|introuvable|not found", journal) and not conseils_:
-        conseils_.append("Un programme appelé par le script est introuvable sur ce Mac (R, Quarto, Python ?) : lance « sosie etat ».")
+    if re.search(r"command not found|introuvable|not found|n'est pas reconnu", journal) and not conseils_:
+        conseils_.append(f"Un programme appelé par le script est introuvable sur {ordinateur()} (R, Quarto, Python ?) : "
+                         "lance « sosie etat ».")
     return conseils_
+
+
+def demarrage_r(infos):
+    scripts = [s for s in infos.get("scripts", []) if Path(s).suffix.lower() in (".r", ".rmd", ".qmd")]
+    if not scripts or infos.get("rprofile_projet"):
+        return None
+    for nom in (".Rprofile", ".Renviron"):
+        chemin = Path.home() / nom
+        if chemin.is_file():
+            return chemin
+    return None
+
+
+MOTIFS_INTERNET_R = (
+    r"\b(?:download\.file|curl_download|curl_fetch_\w+|getURL|postForm|read_html|req_perform|socketConnection|"
+    r"make_socket|send\.mail|smtp_send|gm_send_message|drive_upload|sheet_write|write_sheet|put_object|"
+    r"s3write_using|pin_upload|install\.packages|install_github|install_cran|dbConnect)\s*\(",
+    r"\b(?:library|require|requireNamespace)\s*\(\s*[\"']?(?:httr2?|curl|RCurl|rvest|mailR|sendmailR|blastula|gmailr|"
+    r"emayili|googledrive|googlesheets4|aws\.s3|paws|AzureStor|boxr|rdrop2|pins|odbc|RPostgres|RMariaDB|ellmer|"
+    r"openai|httpuv|websocket)\b",
+    r"\b(?:httr2?|curl|RCurl|rvest|blastula|gmailr|emayili|googledrive|googlesheets4|aws\.s3|paws|AzureStor|ellmer|"
+    r"openai|pak|remotes|devtools)::",
+)
+MOTIFS_INTERNET_PY = (
+    r"^\s*(?:import|from)\s+(?:requests|urllib|urllib3|http\.client|httpx|aiohttp|socket|smtplib|ftplib|paramiko|"
+    r"boto3|botocore|google\.cloud|azure|openai|anthropic|websocket|websockets|pycurl|selenium|playwright)\b",
+    r"\burlopen\s*\(",
+)
+MOTIFS_INTERNET_COMMUNS = (
+    r"[\"']https?://",
+    r"[\"'][^\"'\n]*\b(?:curl|wget|scp|sftp|Invoke-WebRequest|Invoke-RestMethod|pip install)\b",
+)
+
+
+def lignes_de_code(chemin):
+    texte = lire_texte_souple(chemin)
+    extension = chemin.suffix.lower()
+    if extension == ".ipynb":
+        try:
+            cellules = json.loads(texte).get("cells", [])
+        except (ValueError, AttributeError):
+            return []
+        lignes = []
+        for k, cellule in enumerate(cellules, 1):
+            if isinstance(cellule, dict) and cellule.get("cell_type") == "code":
+                source = cellule.get("source", "")
+                source = "".join(source) if isinstance(source, list) else str(source)
+                lignes += [(f"cellule {k}", l) for l in source.splitlines()]
+        return lignes
+    if extension in (".qmd", ".rmd", ".md"):
+        lignes, dans_code = [], False
+        for n, l in enumerate(texte.splitlines(), 1):
+            if re.match(r"^\s*```+\s*\{", l):
+                dans_code = True
+                continue
+            if dans_code and re.match(r"^\s*```+\s*$", l):
+                dans_code = False
+                continue
+            if dans_code:
+                lignes.append((f"ligne {n}", l))
+        return lignes
+    return [(f"ligne {n}", l) for n, l in enumerate(texte.splitlines(), 1)]
+
+
+def appels_internet(scripts):
+    motifs = [re.compile(m, re.MULTILINE) for m in MOTIFS_INTERNET_R + MOTIFS_INTERNET_PY + MOTIFS_INTERNET_COMMUNS]
+    trouves = []
+    for chemin in scripts:
+        try:
+            lignes = lignes_de_code(Path(chemin))
+        except OSError:
+            continue
+        for ou, ligne in lignes:
+            if ligne.lstrip().startswith("#"):
+                continue
+            if any(m.search(ligne) for m in motifs):
+                trouves.append((str(chemin), ou, ligne.strip()[:90]))
+    return trouves
+
+
+def demander_oui_non(question):
+    reponse = os.environ.get("SOSIE_REPONSE_INTERNET", "").strip().casefold()
+    if reponse:
+        return reponse in ("oui", "o")
+    if not entree_interactive():
+        return False
+    try:
+        return input(question).strip().casefold() in ("o", "oui", "y", "yes")
+    except EOFError:
+        return False
+
+
+def controler_internet(racine, cibles):
+    from .execution import EXTENSIONS_SCRIPTS
+
+    scripts = []
+    for element in cibles:
+        chemin = Path(element)
+        chemin = chemin if chemin.is_absolute() else Path.cwd() / chemin
+        if chemin.suffix.lower() in EXTENSIONS_SCRIPTS and chemin.is_file():
+            scripts.append(chemin)
+    appels = appels_internet(scripts)
+    if not appels:
+        return
+    cause = ("Windows ne permet pas à Sosie de couper Internet pendant l'exécution" if sur_windows()
+             else "Sosie ne peut pas couper Internet sur cet ordinateur")
+    alerte(f"Ce script semble utiliser Internet, et {cause} :")
+    for script, ou, extrait in appels[:8]:
+        try:
+            nom = Path(script).relative_to(racine).as_posix()
+        except ValueError:
+            nom = Path(script).name
+        info(f"  {nom}, {ou} : {extrait}")
+    info("Sur les vraies données, un script qui accède à Internet pourrait les envoyer à l'extérieur.")
+    if not demander_oui_non("Lancer quand même ce script sur les vraies données ? (o/N) "):
+        raise ErreurSosie("Exécution annulée. Retire ces accès à Internet (installe les paquets avant, range les fichiers "
+                          "à télécharger dans references/), ou relance avec --internet si c'est voulu et sans risque.")
 
 
 def cmd_executer(args):
@@ -833,6 +974,8 @@ def cmd_executer(args):
     refuser_si_ia("executer")
     racine, config = exiger_projet()
     controler_avant_execution(racine, config)
+    if sys.platform != "darwin" and not args.internet:
+        controler_internet(racine, list(args.cible or []))
     dossier, code, infos = executer(racine, config, list(args.cible or []), afficher=args.afficher, internet=args.internet)
     try:
         journal = (dossier / JOURNAL).read_text(encoding="utf-8", errors="replace")
@@ -851,7 +994,7 @@ def cmd_executer(args):
         info("Pour corriger avec l'IA sans lui montrer les données :")
         info("  1. sosie verifier   (le journal est copié pour l'IA s'il ne contient rien d'identifiant)")
         info(f"  2. Demande à l'IA : « Lis resultats_verifies/{dossier.name}/journal.txt et corrige le script. »")
-        info(f"  Le message d'erreur exact est dans le journal (coffre) : open -e \"{dossier / JOURNAL}\"")
+        info(f"  Le message d'erreur exact est dans le journal (coffre) : {commande_ouvrir_texte(dossier / JOURNAL)}")
     produits = infos.get("produits") or []
     if produits:
         bien(f"{len(produits)} fichier(s) produit(s) (vraies données, restent dans le coffre) : "
@@ -870,9 +1013,70 @@ def cmd_executer(args):
                + ", ".join(infos["exterieurs"][:5]))
         info("Ils peuvent contenir de vraies données lisibles par l'IA : vérifie-les et déplace-les dans le coffre.")
     info("Avant de montrer quoi que ce soit à l'IA : sosie verifier")
-    if plateforme_mac() and args.ouvrir:
-        subprocess.run(["open", str(dossier)], check=False)
+    if args.ouvrir:
+        ouvrir_dans_le_systeme(dossier)
     return code
+
+
+def cmd_seance(args):
+    from .execution import FICHIER_RPROJ, preparer_seance, trouver_rstudio
+
+    refuser_si_ia("seance")
+    racine, config = exiger_projet()
+    dossier, infos = preparer_seance(racine, config)
+    etat_coffre = getattr(args, "etat_coffre", None)
+    titre("Séance sur les vraies données, sans IA")
+    bien(f"Copie de travail prête dans le coffre : {dossier}")
+    info("Elle contient tes scripts et les VRAIES données (donnees/, aux mêmes noms que le sosie) ;")
+    info("tes scripts y écrivent dans resultats/ : tout reste dans le coffre.")
+    for rel, nouveau, erreur in infos["conversions"]:
+        if erreur:
+            alerte(f"{rel} n'a pas pu être converti en {nouveau} ({erreur}) : ton script ne le trouvera pas.")
+        else:
+            info(f"  {rel} est aussi disponible en {nouveau} (comme dans le sosie)")
+    outils = [o for o in outils_ia_ouverts() if o != "RStudio"]
+    if outils:
+        alerte("Outils d'IA ouverts en ce moment : " + ", ".join(outils) + ". Ferme-les pendant la séance : tant que "
+               "le coffre est ouvert, ils pourraient lire les vraies données.")
+    assistant = assistant_rstudio()
+    if trouver_rstudio():
+        if assistant in ("Copilot", "Posit Assistant"):
+            alerte(f"L'assistant IA de RStudio est activé ({assistant}) : il voit les tableaux chargés. Avant d'ouvrir les "
+                   "données : Tools › Global Options › Assistant › None.")
+        elif assistant == "inconnu":
+            info("Dans RStudio, vérifie que l'assistant IA est coupé : Tools › Global Options › Assistant › None.")
+        else:
+            bien("Assistant IA de RStudio coupé.")
+    info("Ouvre les données avec le logiciel de ton choix (R, RStudio, SPSS, Stata, jamovi, JASP, Python…), sans")
+    info("assistant d'IA activé (Copilot dans Excel par exemple). Ne recopie rien de ce que tu vois dans une IA :")
+    info("pour lui montrer des résultats, lance le script avec « sosie executer », qui les contrôle.")
+    from .execution import environnement_python
+
+    python = environnement_python(racine)
+    if python:
+        info(f"Python : « {python[2]} scripts/analyse.py » dans ce dossier (l'environnement du projet).")
+    if args.rstudio:
+        from .execution import ouvrir_rstudio
+
+        if ouvrir_rstudio(dossier / FICHIER_RPROJ):
+            bien("RStudio s'ouvre sur la copie de travail (rien ne sera enregistré dans .RData).")
+        else:
+            alerte("RStudio est introuvable : ouvre le dossier avec ton logiciel de statistiques.")
+            ouvrir_dans_le_systeme(dossier)
+    elif args.ouvrir:
+        ouvrir_dans_le_systeme(dossier)
+    if entree_interactive() and not args.laisser_ouvert:
+        print()
+        try:
+            input("Quand tu as fini (logiciel fermé), appuie sur Entrée : le coffre se refermera à clé. ")
+        except EOFError:
+            pass
+        info("Je referme le coffre à clé.")
+        return 0
+    if etat_coffre is not None:
+        etat_coffre["laisser_ouvert"] = True
+    info("Quand tu as fini : ferme ton logiciel, puis « sosie coffre fermer » (le coffre se referme à clé).")
+    return 0
 
 
 def controler_avant_execution(racine, config):
@@ -1167,7 +1371,9 @@ def cmd_etat(args):
         alerte("Interdictions du coffre absentes des réglages de Claude Code : lance « sosie configurer »")
     bac = sous_dict(utilisateur, "sandbox")
     mode = lire_config_globale().get("bac_a_sable", "global")
-    if bac.get("enabled") and coffre_dans(bac, coffre):
+    if not bac_a_sable_claude_possible():
+        info("Bac à sable de Claude Code : indisponible sur Windows ; le coffre reste fermé à clé par Windows")
+    elif bac.get("enabled") and coffre_dans(bac, coffre):
         bien("Bac à sable de Claude Code activé pour tous les projets, coffre interdit")
     elif mode == "projets":
         info("Bac à sable activé seulement dans les projets sosie (pour l'activer partout : sosie configurer --bac-a-sable global)")
@@ -1211,7 +1417,9 @@ def cmd_etat(args):
             actif = bac_local["enabled"]
         strict = bac_local.get("allowUnsandboxedCommands", bac_projet.get("allowUnsandboxedCommands", True)) is False \
             or bac.get("allowUnsandboxedCommands") is False
-        if actif and strict:
+        if not bac_a_sable_claude_possible():
+            pass
+        elif actif and strict:
             bien("Bac à sable actif et strict pour ce projet")
         else:
             cause = ".claude/settings.local.json (souvent écrit par /sandbox)" if bac_local else ".claude/settings.json"
@@ -1305,6 +1513,8 @@ def cmd_coffre(args):
     refuser_si_ia(f"coffre {action}")
     if not coffre.exists():
         raise ErreurSosie(f"{coffre} n'existe pas encore : lance « sosie configurer ».")
+    if action == "ouvrir":
+        exiger_confirmation("coffre ouvrir")
     if action == "projets":
         with coffre_ouvert() as etat:
             etat["laisser_ouvert"] = not etat["etait_ferme"]
@@ -1370,6 +1580,14 @@ def construire_analyseur():
     c.add_argument("cible", nargs=argparse.REMAINDER,
                    help="script(s) (.R, .py, .qmd, .Rmd, .ipynb, .sh) à lancer à la suite, puis les arguments du dernier ; ou -- commande")
     c.set_defaults(fonction=cmd_executer)
+
+    c = sous.add_parser("seance", aliases=["séance"],
+                        help="prépare une copie de travail sur les vraies données, dans le coffre, pour un logiciel sans IA")
+    c.add_argument("--rstudio", action="store_true", help="ouvrir la copie de travail dans RStudio")
+    c.add_argument("--ouvrir", action="store_true", help="ouvrir le dossier de la copie de travail")
+    c.add_argument("--laisser-ouvert", action="store_true",
+                   help="ne pas attendre : le coffre reste ouvert jusqu'à « sosie coffre fermer »")
+    c.set_defaults(fonction=cmd_seance)
 
     c = sous.add_parser("verifier", aliases=["vérifier"], help="contrôle les résultats d'une exécution avant de les montrer à l'IA")
     c.add_argument("execution", nargs="?", help="nom de l'exécution (par défaut : la dernière)")
@@ -1447,7 +1665,37 @@ def besoin_du_coffre(args):
     if args.fonction is cmd_creer:
         return not args.depuis_schema
     return args.fonction in (cmd_configurer, cmd_projet, cmd_executer, cmd_verifier, cmd_pseudonymiser,
-                             cmd_reidentifier, cmd_schema, cmd_etat, cmd_desinstaller)
+                             cmd_reidentifier, cmd_schema, cmd_etat, cmd_desinstaller, cmd_seance)
+
+
+def description_commande(argv):
+    mots = [str(m) for m in (sys.argv[1:] if argv is None else argv)]
+    texte = " ".join(mots)
+    return texte if len(texte) <= 90 else texte[:87] + "…"
+
+
+def preparer_console():
+    for flux in (sys.stdout, sys.stderr):
+        try:
+            if not flux.isatty():
+                flux.reconfigure(encoding="utf-8", errors="replace")
+            else:
+                flux.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+    if not sur_windows():
+        return
+    global COULEUR
+    try:
+        import ctypes
+
+        noyau = ctypes.windll.kernel32
+        console = noyau.GetStdHandle(-11)
+        mode = ctypes.c_uint32()
+        if not noyau.GetConsoleMode(console, ctypes.byref(mode)) or not noyau.SetConsoleMode(console, mode.value | 0x0004):
+            COULEUR = False
+    except Exception:
+        COULEUR = False
 
 
 def arreter_proprement(signal_recu, cadre):
@@ -1482,6 +1730,7 @@ def main(argv=None):
     import signal
 
     warnings.filterwarnings("ignore")
+    preparer_console()
     try:
         analyseur = construire_analyseur()
         args = analyseur.parse_args(argv)
@@ -1493,6 +1742,12 @@ def main(argv=None):
         return 0
     if not besoin_du_coffre(args) or dans_une_ia():
         return lancer_commande(args)
+    if args.fonction is not cmd_etat and not (args.fonction is cmd_configurer and not chemin_coffre().exists()):
+        try:
+            exiger_confirmation(description_commande(argv))
+        except ErreurSosie as e:
+            print(style("✗ ", "31") + str(e), file=sys.stderr)
+            return 1
     for nom in ("SIGTERM", "SIGHUP"):
         try:
             signal.signal(getattr(signal, nom), arreter_proprement)

@@ -1,4 +1,5 @@
 import datetime as dt
+import gc
 import os
 import sqlite3
 import subprocess
@@ -11,7 +12,7 @@ import pandas as pd
 
 from .config import coffre_ferme, fermer_coffre, ouvrir_coffre
 from .fiche import rediger_fiche
-from .formats import destination_de, ecrire_fichier, environnement_r, lire_fichier, lister_fichiers, trouver_rscript
+from .formats import destination_de, ecrire_fichier, environnement_r, lire_fichier, lister_fichiers, r_chaine, trouver_rscript
 from .generation import fabriquer_sosie
 
 
@@ -51,7 +52,8 @@ def lancer():
         resultats.append((bool(condition), message))
         print(("  ✓ " if condition else "  ✗ ") + message)
 
-    with tempfile.TemporaryDirectory() as tmp:
+    dossier_essai = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    with dossier_essai as tmp:
         source = Path(tmp) / "vraies"
         cible = Path(tmp) / "sosie"
         source.mkdir()
@@ -108,8 +110,12 @@ def lancer():
         pyreadstat.write_xport(df, str(formats / "q.xpt"))
         pyreadr.write_rds(str(formats / "q.rds"), df)
         df.to_json(formats / "q.json", orient="records")
-        with sqlite3.connect(formats / "q.sqlite") as cx:
+        cx = sqlite3.connect(formats / "q.sqlite")
+        try:
             df.to_sql("q", cx, index=False)
+            cx.commit()
+        finally:
+            cx.close()
         sortie = Path(tmp) / "formats_sosie"
         for chemin, rel in lister_fichiers(formats):
             try:
@@ -130,7 +136,7 @@ def lancer():
             t = lire_fichier(source / "r.rds", "r.rds")
             sos, _ = fabriquer_sosie(t, 11, 1)
             ecrire_fichier(cible, sos)
-            r = subprocess.run([rscript, "--vanilla", "-e", f'x <- readRDS("{cible / "r.rds"}"); cat(class(x$groupe)[1])'],
+            r = subprocess.run([rscript, "--vanilla", "-e", f'x <- readRDS({r_chaine(cible / "r.rds")}); cat(class(x$groupe)[1])'],
                                capture_output=True, text=True, env=environnement_r())
             controle(r.stdout.strip() == "factor", "fichier R écrit avec R (facteurs conservés)")
         else:
@@ -140,14 +146,20 @@ def lancer():
         (faux / "projet" / "vraies.csv").write_text("id;nom\n1;NOMREEL\n", encoding="utf-8")
         fermer_coffre(faux, forcer=True)
         ferme = coffre_ferme(faux)
+        racine_unix = sys.platform != "win32" and os.geteuid() == 0
         lisible = True
-        if ferme and os.geteuid() != 0:
+        if ferme and not racine_unix:
             try:
                 (faux / "projet" / "vraies.csv").read_text(encoding="utf-8")
             except PermissionError:
                 lisible = False
         ouvrir_coffre(faux)
-        controle(ferme and (not lisible or os.geteuid() == 0), "coffre fermé à clé : illisible pour les autres programmes")
+        controle(ferme and (not lisible or racine_unix), "coffre fermé à clé : illisible pour les autres programmes")
+        try:
+            relu = "NOMREEL" in (faux / "projet" / "vraies.csv").read_text(encoding="utf-8")
+        except OSError:
+            relu = False
+        controle(relu, "coffre rouvert par sosie : de nouveau lisible")
         if sys.platform == "darwin":
             from .execution import bac_a_sable_mac
 
@@ -159,6 +171,11 @@ def lancer():
             prefixe, mode, coupe = bac_a_sable_mac(projet, execution, Path(tmp))
             controle(prefixe is not None, f"isolement macOS des scripts lancés sur les vraies données ({mode})")
             controle(coupe, "Internet coupé pour ces scripts")
+        gc.collect()
+    restes = sorted(p.relative_to(dossier_essai.name).as_posix() for p in Path(dossier_essai.name).rglob("*") if p.is_file()) \
+        if Path(dossier_essai.name).exists() else []
+    if restes:
+        print(f"  · fichiers d'essai encore ouverts, non effacés : {', '.join(restes[:5])}")
     echecs = [m for ok, m in resultats if not ok]
     print()
     print("Tout fonctionne." if not echecs else f"{len(echecs)} problème(s) : copie ce message à l'IA.")

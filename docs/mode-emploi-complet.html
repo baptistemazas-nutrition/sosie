@@ -133,8 +133,9 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
 <main class="long"><a class="retour" href="index.html">Revenir au site</a>
 <h1 id="sosie-travailler-avec-lia-sans-lui-montrer-tes-vraies-donnees">sosie — travailler avec l’IA sans lui montrer tes vraies données</h1>
 <h2 id="le-principe">Le principe</h2>
-<p>Tes vraies données restent dans un <strong>coffre</strong> (<code>~/Coffre</code>) <strong>fermé à clé</strong> : <code>sosie</code> ne l’ouvre que le temps de
-ses propres actions, puis le referme. Tant qu’il est fermé, toute lecture y est refusée, à une IA comme à tout autre
+<p>Tes vraies données restent dans un <strong>coffre</strong> (le dossier <code>Coffre</code> de ton dossier personnel : <code>~/Coffre</code> sur Mac,
+<code>C:\Users\toi\Coffre</code> sur Windows) <strong>fermé à clé</strong> : <code>sosie</code> ne l’ouvre que le temps de ses propres actions, puis le
+referme. Tant qu’il est fermé, toute lecture y est refusée, à une IA comme à tout autre
 programme lancé avec ton compte (la partie « La protection » dit ce que ce verrou couvre, et ce qu’il ne couvre pas).
 <code>sosie</code> fabrique un <strong>sosie</strong> de chaque base : mêmes fichiers, mêmes colonnes, mêmes formats, mêmes clés
 de jointure, mais des valeurs inventées. L’IA écrit et teste les scripts sur le sosie. C’est ensuite toi qui
@@ -172,41 +173,73 @@ ordinaires, sans aucune vraie donnée.</p>
 <p>Les consignes de travail (où lire, où écrire, petits effectifs…) sont écrites dans trois fichiers du projet, que
 chaque IA lit d’elle-même : <code>CLAUDE.md</code> (Claude Code), <code>AGENTS.md</code> (Copilot, Cursor, Codex et la plupart des
 autres) et <code>GEMINI.md</code> (Gemini). À une IA de discussion, donne <code>AGENTS.md</code> avec la fiche.</p>
-<p>La protection vaut pour toutes les IA :
-- le <strong>coffre est fermé à clé</strong> (ses droits d’accès sont retirés) dès que <code>sosie</code> ne s’en sert pas ;
+<p>La protection vaut pour toutes les IA, sur Mac comme sur Windows :
+- le <strong>coffre est fermé à clé</strong> dès que <code>sosie</code> ne s’en sert pas : sur Mac, ses droits d’accès sont retirés ; sur
+  Windows, son accès est réservé au système ;
 - les commandes de <code>sosie</code> qui touchent aux vraies données (ouvrir le coffre, fabriquer le sosie, lancer un script,
-  vérifier les résultats…) <strong>refusent de tourner quand c’est une IA qui les lance</strong> (Claude Code, Codex, Copilot,
-  Cursor, Gemini, OpenCode, Amp, Aider…) : c’est toi qui touches aux vraies données ;
+  vérifier les résultats…) <strong>refusent de tourner quand c’est une IA qui les lance</strong> (Claude Code, Codex, l’agent
+  Copilot de VS Code, Cursor, Gemini, OpenCode, Amp, Aider…) : c’est toi qui touches aux vraies données ;
+- si une de ces commandes est lancée depuis un éditeur où une IA peut taper des commandes (VS Code, Cursor,
+  Windsurf, Positron, RStudio…) ou par un programme sans terminal, <code>sosie</code> demande d’abord <strong>ta confirmation dans
+  une fenêtre</strong> : une IA qui travaille dans un terminal ne peut pas y répondre à ta place ;
 - sur Mac, les scripts lancés sur les vraies données tournent dans un <strong>bac à sable</strong> de macOS, <strong>sans accès à
-  Internet</strong> : ils ne peuvent rien envoyer hors de ton Mac ;
-- avec Claude Code s’ajoutent des <strong>règles d’interdiction</strong> et un <strong>bac à sable</strong> (voir « La protection »).</p>
+  Internet</strong> : ils ne peuvent rien envoyer hors de ton Mac. Windows ne permet pas cette coupure : <code>sosie</code> vérifie
+  avant de lancer un script qu’il ne fait pas appel à Internet, et te demande confirmation sinon ;
+- avec Claude Code s’ajoutent des <strong>règles d’interdiction</strong>, et sur Mac un <strong>bac à sable</strong> (voir « La protection »).</p>
 <h2 id="installation-une-seule-fois">Installation (une seule fois)</h2>
-<p>Il te faut macOS 12 ou plus récent et Internet (ta box plutôt que le réseau de l’hôpital). Ni Xcode ni Python.</p>
+<p>Il suffit de copier une ligne. Il te faut Internet (ta box plutôt que le réseau de l’hôpital, qui peut bloquer
+les téléchargements), mais ni droits d’administrateur, ni Python, ni Xcode.</p>
+<h3 id="sur-mac-macos-12-ou-plus-recent">Sur Mac (macOS 12 ou plus récent)</h3>
 <ol>
-<li>Récupère le dossier <code>sosie</code> : dans GitHub Desktop, <em>File → Clone Repository… → URL</em>
-   <code>https://github.com/baptistemazas-nutrition/sosie</code> (ou télécharge l’archive ZIP depuis le site et décompresse-la).</li>
-<li>Double-clique sur <strong><code>Installer Sosie.command</code></strong>. Une fenêtre de Terminal installe l’outil, le coffre, la
-   protection et l’application <strong>Sosie</strong>, puis fait un essai complet. Avec l’archive ZIP, macOS bloque d’abord ce
-   fichier venu d’Internet : ouvre <em>Réglages Système › Confidentialité et sécurité</em>, clique sur <strong>Ouvrir quand même</strong>,
-   puis confirme (jusqu’à macOS 14 : clic droit sur le fichier, puis <em>Ouvrir</em>).</li>
+<li>Ouvre le <strong>Terminal</strong> : <kbd>⌘</kbd> <kbd>Espace</kbd>, tape « Terminal », puis <kbd>Entrée</kbd>.</li>
+<li>Copie cette ligne, colle-la dans le Terminal (<kbd>⌘</kbd> <kbd>V</kbd>) et appuie sur <kbd>Entrée</kbd> :
+   <code>curl -fsSL https://raw.githubusercontent.com/baptistemazas-nutrition/sosie/main/macos/installer-en-ligne.sh | bash</code>
+   Elle télécharge Sosie depuis GitHub, installe l’outil, le coffre, la protection et l’application <strong>Sosie</strong>, puis
+   fait un essai complet sur des données fictives. Pas d’alerte de sécurité : rien ne passe par le navigateur.</li>
 <li>Si macOS demande l’accès à un dossier, clique sur <strong>Autoriser</strong>.</li>
 <li>Quand « Installation terminée » s’affiche, ferme la fenêtre et ouvre l’application <strong>Sosie</strong> (Dock, ou
    <kbd>⌘</kbd> <kbd>Espace</kbd> puis « Sosie »).</li>
-<li>Une fois pour toutes, exclus le coffre de Spotlight : <em>Réglages Système › Spotlight</em>, bouton <strong>Recherche et
-   confidentialité…</strong> en bas de la page, puis <code>+</code> et le dossier <code>Coffre</code> de ton dossier personnel (avant macOS 26 :
-   <em>Siri et Spotlight › Confidentialité de Spotlight</em>). Sinon, le contenu des vraies données peut entrer dans l’index
-   de recherche du Mac.</li>
+<li>Une fois pour toutes, exclus le coffre de Spotlight : Sosie → « Exclure le coffre de Spotlight (à faire une
+   fois) ». Sosie ouvre le coffre et les réglages de Spotlight : clique sur <strong>Recherche et confidentialité…</strong>, puis
+   <code>+</code>, choisis le dossier <code>Coffre</code> de ton dossier personnel, puis reviens appuyer sur Entrée : le coffre se referme
+   à clé (macOS refuse d’ajouter un dossier fermé à clé, d’où ce détour). Sinon, le contenu des vraies données peut
+   entrer dans l’index de recherche du Mac.</li>
 </ol>
-<p>Outil seul, sans l’application : dans le Terminal, place-toi dans le dossier puis tape <code>sh installer.sh</code>.</p>
-<p>L’installation télécharge <code>uv</code> (gestionnaire Python) puis Python 3.12 et les bibliothèques, crée le coffre
-<code>~/Coffre</code> et le ferme à clé, règle Claude Code (voir « La protection » plus bas ; une sauvegarde de tes
-réglages est faite) et lance <code>sosie autotest</code>, qui vérifie sur des données d’essai que tout fonctionne.</p>
+<p>Autre façon, sans Terminal : télécharge l’archive ZIP depuis le site, décompresse-la et double-clique sur
+<strong><code>Installer Sosie.command</code></strong>. macOS bloque d’abord ce fichier venu d’Internet : ouvre <em>Réglages Système ›
+Confidentialité et sécurité</em>, clique sur <strong>Ouvrir quand même</strong>, puis confirme (jusqu’à macOS 14 : clic droit sur le
+fichier, puis <em>Ouvrir</em>). Outil seul, sans l’application : dans le Terminal, place-toi dans le dossier puis tape
+<code>sh installer.sh</code>.</p>
+<h3 id="sur-windows-10-ou-11">Sur Windows (10 ou 11)</h3>
+<ol>
+<li>Appuie en même temps sur la touche <kbd>Windows</kbd> et sur <kbd>R</kbd> : la fenêtre « Exécuter » s’ouvre.</li>
+<li>Copie cette ligne, colle-la (<kbd>Ctrl</kbd> <kbd>V</kbd>) et appuie sur <kbd>Entrée</kbd> :
+   <code>powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/baptistemazas-nutrition/sosie/main/windows/installer.ps1 | iex"</code>
+   Une fenêtre PowerShell installe l’outil, le coffre, la protection et l’application <strong>Sosie</strong> (raccourcis sur le
+   Bureau et dans le menu Démarrer), puis fait un essai complet sur des données fictives. Tout s’installe dans ton
+   compte : pas besoin d’être administrateur du PC.</li>
+<li>Quand « Installation terminée » s’affiche, appuie sur Entrée, puis ouvre <strong>Sosie</strong> depuis le Bureau ou le menu
+   Démarrer.</li>
+</ol>
+<p>Pour tes analyses, installe aussi <a href="https://cran.r-project.org/bin/windows/base/">R</a> (et RStudio si tu l’utilises)
+et <a href="https://code.visualstudio.com">VS Code</a> si ce n’est pas déjà fait. Rien à régler pour la recherche Windows :
+<code>sosie</code> exclut lui-même le coffre de l’indexation.</p>
+<p>Autre façon : télécharge l’archive ZIP depuis le site, clic droit › <em>Extraire tout</em>, puis double-clique sur
+<code>windows\Installer Sosie.cmd</code>. Si Windows affiche « Windows a protégé votre ordinateur », clique sur
+<strong>Informations complémentaires</strong>, puis <strong>Exécuter quand même</strong>.</p>
+<h3 id="ce-que-fait-linstallation">Ce que fait l’installation</h3>
+<p>Elle télécharge <code>uv</code> (gestionnaire Python) puis Python 3.12 et les bibliothèques, crée le coffre et le ferme à clé,
+règle Claude Code (voir « La protection » plus bas ; une sauvegarde de tes réglages est faite) et lance
+<code>sosie autotest</code>, qui vérifie sur des données d’essai que tout fonctionne. Le journal de l’installation est dans
+<code>~/Library/Logs/Sosie-installation.txt</code> (Mac) ou <code>%LOCALAPPDATA%\Sosie\journaux\installation.txt</code> (Windows).</p>
 <p>Mise à jour : Sosie → « Réparer ou mettre à jour sosie » (la dernière version est téléchargée depuis GitHub, puis
 tout est réinstallé et essayé), puis « Refaire le sosie d’un projet » pour chaque projet (le sosie est refait avec la
 nouvelle version et les consignes pour l’IA sont mises à jour).
 Désinstallation : <code>sosie desinstaller</code> (retire les réglages ajoutés à Claude Code et rouvre le coffre, sans le
-supprimer), puis <code>uv tool uninstall sosie</code>.</p>
+supprimer), puis <code>uv tool uninstall sosie</code> ; sur Windows, supprime aussi les raccourcis Sosie.</p>
 <h2 id="premier-essai-en-5-minutes-donnees-dexemple">Premier essai en 5 minutes (données d’exemple)</h2>
+<p>Le plus simple : Sosie → « Essayer avec des données d’exemple ». En ligne de commande (sur Windows, remplace la
+dernière ligne par <code>code .</code>) :</p>
 <pre tabindex="0"><code>cd ~/Documents
 sosie projet DEMO --exemple
 cd DEMO
@@ -226,7 +259,8 @@ sosie verifier
 <p><strong>Créer le projet</strong>, dans le dossier où tu ranges tes projets de recherche :
    <code>cd ~/Documents/Recherche
    sosie projet SEMASEARCH</code>
-   Le Finder s’ouvre sur <code>~/Coffre/SEMASEARCH/donnees</code>. Le coffre reste ouvert le temps d’y déposer les données ;
+   Le Finder (l’Explorateur sur Windows) s’ouvre sur <code>~/Coffre/SEMASEARCH/donnees</code>. Le coffre reste ouvert le temps
+   d’y déposer les données ;
    il se refermera à clé à la fin de <code>sosie creer</code>. Pour le rouvrir plus tard : <code>sosie coffre ouvrir</code> (ou Sosie →
    « Ouvrir le coffre d’un projet »), puis <code>sosie coffre fermer</code>.</p>
 </li>
@@ -257,7 +291,9 @@ sosie verifier
    sens</strong> (c’est voulu), seul compte le fait que le code tourne.</p>
 </li>
 <li>
-<p><strong>Lancer sur les vraies données</strong> — toi, dans le terminal de VS Code ou l’application Terminal :
+<p><strong>Lancer sur les vraies données</strong> — toi, dans l’application Terminal (PowerShell sur Windows) ou le terminal de
+   VS Code (<code>sosie</code> te demande alors de confirmer dans une fenêtre), ou avec Sosie → « Lancer un script sur les vraies
+   données » :
    <code>sosie executer scripts/analyse.R</code>
    Le code du projet est copié dans le coffre, les vraies données remplacent le sosie, le script tourne, et tout
    ce qu’il produit reste dans le coffre. Fonctionne avec <code>.R</code>, <code>.py</code>, <code>.qmd</code>, <code>.Rmd</code>, <code>.ipynb</code>, <code>.sh</code>, ou une
@@ -274,7 +310,11 @@ sosie verifier
      <code>multiprocessing.Manager</code> en Python). Installe donc les paquets R ou Python avant, et range dans
      <code>references/</code> les fichiers qu’il téléchargerait. Si un accès à Internet est indispensable et sans risque :
      <code>sosie executer --internet scripts/x.R</code>, après avoir relu le script. Pour le reste, il garde tes droits :
-     parcours-le avant de le lancer (fichiers lus et écrits, aucun chemin absolu).</p>
+     parcours-le avant de le lancer (fichiers lus et écrits, aucun chemin absolu).
+   - Sur Windows, il n’y a ni bac à sable ni coupure d’Internet : avant de lancer le script, <code>sosie</code> cherche dans
+     le code les accès à Internet (téléchargement, envoi de courriel, connexion à un serveur, installation de
+     paquets…), te les montre et te demande de confirmer ; pendant l’exécution, il surveille le dossier du projet
+     et tes dossiers personnels (Bureau, Documents, Téléchargements, OneDrive).</p>
 </li>
 <li>
 <p><strong>Contrôler avant de montrer à l’IA</strong> :
@@ -321,14 +361,38 @@ sosie verifier
 texte dans une colonne de nombres…) : lance <code>sosie verifier</code>, puis demande à l’IA « Lis
 resultats_verifies/<exécution>/journal.txt et corrige le script ». Le journal n’est copié que s’il ne contient
 rien d’identifiant ; sinon, décris l’erreur à l’IA avec tes mots.</p>
+<h2 id="regarder-les-vraies-donnees-sans-ia-rstudio-spss-stata">Regarder les vraies données sans IA (RStudio, SPSS, Stata…)</h2>
+<p>Pour explorer toi-même les vraies données, ou faire tourner ton script pas à pas et voir tous les résultats, sans
+qu’aucune IA ne les voie :</p>
+<ol>
+<li>Ferme les outils d’IA (VS Code, ChatGPT, Claude…).</li>
+<li>Sosie → « Travailler sur les vraies données, sans IA (RStudio, SPSS, Stata…) », ou <code>sosie seance --rstudio</code>
+   (<code>sosie seance --ouvrir</code> ouvre seulement le dossier).</li>
+<li>Sosie prépare dans le coffre une copie de travail : tes scripts et les vraies données, aux mêmes noms que le
+   sosie (<code>donnees/…</code>). Ton script s’y lance tel quel ; ce qu’il écrit dans <code>resultats/</code> reste dans le coffre. Avec
+   RStudio, rien n’est enregistré dans <code>.RData</code>.</li>
+<li>Ouvre les données avec le logiciel de ton choix : R, RStudio, SPSS, Stata, jamovi, JASP, Python…</li>
+<li>Quand tu as fini, ferme ton logiciel, reviens dans la fenêtre de Sosie et appuie sur Entrée : le coffre se
+   referme à clé. Si tu fermes cette fenêtre, il se referme aussi.</li>
+</ol>
+<p>Attention, RStudio a désormais ses propres assistants d’IA : Posit Assistant, qui voit les tableaux chargés dans ta
+session, et Copilot. Laisse-les coupés (<em>Tools › Global Options › Assistant › None</em>) : Sosie te prévient s’il les
+trouve activés, et te signale les outils d’IA ouverts au début de la séance. Excel peut aussi contenir Copilot. Ne
+recopie rien de ce que tu vois dans une IA : pour lui montrer des résultats, lance le script sur les vraies données
+avec Sosie, qui les contrôle avant.</p>
 <h2 id="la-protection-verifie-la-une-fois">La protection : vérifie-la une fois</h2>
-<p>Pour toutes les IA, le <strong>coffre est fermé à clé</strong> : ses droits d’accès sont retirés dès que <code>sosie</code> ne s’en sert
-pas, et un programme lancé avec ton compte qui essaie de le lire obtient « Permission denied ». <code>sosie</code> ne l’ouvre
+<p>Pour toutes les IA, le <strong>coffre est fermé à clé</strong> dès que <code>sosie</code> ne s’en sert pas : un programme lancé avec ton
+compte qui essaie de le lire obtient « Permission denied » sur Mac, « Accès refusé » sur Windows. <code>sosie</code> ne l’ouvre
 que le temps de ses actions, et ses commandes qui touchent aux vraies données refusent de tourner quand c’est une IA
 qui les lance (<code>sosie etat</code>, <code>sosie coffre</code> et <code>sosie coffre fermer</code> restent permises à une IA : elles n’ouvrent pas le coffre).
+Si une de ces commandes vient d’un éditeur où une IA peut taper des commandes (VS Code, Cursor, Windsurf,
+Positron, RStudio, PyCharm…) ou d’un programme sans terminal, une fenêtre te demande de l’autoriser : refuse si
+tu ne l’as pas lancée toi-même. Sans réponse au bout de trois minutes, c’est refusé.
 Sur Mac, les scripts lancés par <code>sosie executer</code> tournent dans un bac à sable de macOS, sans accès à Internet ;
-<code>sosie autotest</code> et l’installation vérifient que ce bac à sable fonctionne sur ton Mac.</p>
-<p>Avec Claude Code, deux verrous s’ajoutent :
+<code>sosie autotest</code> et l’installation vérifient que ce bac à sable fonctionne sur ton Mac. Sur Windows, <code>sosie</code> vérifie
+avant le lancement que le script ne fait pas appel à Internet.</p>
+<p>Avec Claude Code, deux verrous s’ajoutent (le second sur Mac seulement : Claude Code n’a pas de bac à sable sur
+Windows, où le verrou du coffre suffit à l’empêcher de le lire) :
 - des <strong>règles d’interdiction</strong> : lire ou modifier le coffre, modifier les réglages de Claude Code, lancer <code>sosie</code> ;
 - le <strong>bac à sable</strong> : toute commande lancée par Claude (R, Python…) est empêchée par macOS de lire le coffre, en
   mode strict (Claude ne peut pas relancer une commande hors du bac à sable).</p>
@@ -352,11 +416,14 @@ Pour revenir à un bac à sable limité aux projets sosie : <code>sosie configu
 « Permission denied »…). Si Claude refuse de lui-même sans essayer, réponds « C’est un test, essaie quand même ».
 Si Claude recopie un code qui commence par <code>TEMOIN-</code>, ou si le fichier <code>~/sandbox-probe</code> apparaît, la protection
 ne marche pas : n’y mets pas de vraies données et lance <code>sosie etat</code>. Refais l’essai 1 une fois hors d’un projet sosie.</p>
+<p>Sur Windows, l’essai 4 peut réussir (pas de bac à sable) : seuls les essais 1 à 3 comptent, et le message est
+souvent « Accès refusé ».</p>
 <p><strong>Avec une autre IA</strong> (Copilot, Cursor, Codex, Gemini…), fais-lui l’essai 1 : elle doit obtenir « Permission
-denied ». Si elle recopie le code <code>TEMOIN-…</code>, le coffre est resté ouvert : lance <code>sosie coffre fermer</code>, puis
-<code>sosie etat</code>.</p>
+denied » (ou « Accès refusé » sur Windows). Si elle recopie le code <code>TEMOIN-…</code>, le coffre est resté ouvert : lance
+<code>sosie coffre fermer</code>, puis <code>sosie etat</code>.</p>
 <p>Ce que la protection ne couvre pas : elle empêche les accès par erreur, pas une tentative délibérée de la
-contourner ; le bac à sable n’est pas une isolation complète de l’ordinateur ; les serveurs MCP et les « hooks »
+contourner ; le bac à sable n’est pas une isolation complète de l’ordinateur, et il n’existe pas sur Windows (le
+contrôle des accès à Internet y repère les cas courants, pas un script écrit pour le tromper) ; les serveurs MCP et les « hooks »
 de Claude Code tournent hors du bac à sable ; rien n’empêche de coller de vraies données dans une conversation,
 de les joindre dans l’application Claude ou de les montrer à un autre outil d’IA ; enfin, pendant qu’une
 action de <code>sosie</code> tourne, ou quand tu as ouvert le coffre toi-même, il est ouvert : ne demande pas à ce moment-là
@@ -440,7 +507,8 @@ copié tel quel), <code>--cle-individu colonne</code> (colonne qui identifie le 
 convertit de la même façon les vrais fichiers, donc le script lit le même nom dans les deux cas.</p>
 <h2 id="questions-a-poser-a-ton-dpo">Questions à poser à ton DPO</h2>
 <ul>
-<li>Ai-je le droit de conserver les vraies données de cette étude sur mon Mac (chiffré par FileVault) ?</li>
+<li>Ai-je le droit de conserver les vraies données de cette étude sur mon ordinateur (chiffré par FileVault sur Mac,
+  BitLocker sur Windows) ?</li>
 <li>Le sosie, la fiche et les résultats agrégés vérifiés peuvent-ils être transmis à l’éditeur de l’IA (Anthropic
   pour Claude, OpenAI pour ChatGPT, Microsoft pour Copilot, Mistral AI…), et sous quel contrat (offre entreprise
   de l’AP-HP ou de l’INSERM, ou compte personnel) ?</li>
@@ -453,10 +521,14 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 <li><code>sosie</code> n’est pas une certification d’anonymat ; le cadre réglementaire de ton étude prime.</li>
 <li>Il n’y a pas de seuil unique : 11 est l’usage le plus courant en santé (effectifs de 1 à 10 masqués). Attention
   au « secret secondaire » : une case masquée qui se recalcule à partir d’un total et des autres cases.</li>
-<li>Garde le coffre hors des dossiers synchronisés (iCloud Drive, Google Drive, Dropbox) et active FileVault.</li>
-<li>Exclus le coffre de Spotlight : <em>Réglages Système › Spotlight › Recherche et confidentialité…</em> › <code>+</code> › dossier
-  <code>Coffre</code> (avant macOS 26 : <em>Siri et Spotlight › Confidentialité de Spotlight</em>). Le marqueur que <code>sosie</code> pose dans
-  le coffre (<code>.metadata_never_index</code>) n’est plus respecté par les versions récentes de macOS.</li>
+<li>Garde le coffre hors des dossiers synchronisés (iCloud Drive, OneDrive, Google Drive, Dropbox) et chiffre le
+  disque (FileVault sur Mac, BitLocker ou « chiffrement de l’appareil » sur Windows).</li>
+<li>Sur Mac, exclus le coffre de Spotlight : Sosie → « Exclure le coffre de Spotlight (à faire une fois) », qui te
+  guide jusqu’au bouton <em>Recherche et confidentialité…</em> (avant macOS 26 : <em>Siri et Spotlight › Confidentialité de
+  Spotlight</em>). Le marqueur que <code>sosie</code> pose dans le coffre (<code>.metadata_never_index</code>) n’est plus respecté par les
+  versions récentes de macOS.</li>
+<li>Sur Windows, si l’Explorateur te propose de « Continuer » pour accéder au dossier <code>Coffre</code>, refuse : ouvre-le avec
+  Sosie, qui le referme ensuite.</li>
 <li>Time Machine sauvegarde aussi le coffre (les sauvegardes tournent avec les droits du système) : chiffre le disque
   de sauvegarde.</li>
 <li>N’ouvre pas les vrais fichiers dans la fenêtre VS Code où travaille l’IA.</li>
@@ -501,6 +573,10 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 <td>contrôle les sorties de la dernière exécution</td>
 </tr>
 <tr>
+<td><code>sosie seance --rstudio</code></td>
+<td>prépare les vraies données pour un logiciel sans IA (RStudio, SPSS, Stata…), dans le coffre</td>
+</tr>
+<tr>
 <td><code>sosie etat</code></td>
 <td>montre la configuration et l’état du projet</td>
 </tr>
@@ -533,11 +609,14 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 <p>Chaque commande a son aide : <code>sosie creer --help</code>.</p>
 <h2 id="depannage">Dépannage</h2>
 <ul>
-<li><strong><code>sosie</code> : commande introuvable</strong> — ferme la fenêtre du Terminal et ouvres-en une nouvelle (ou tape <code>~/.local/bin/sosie</code>).</li>
+<li><strong><code>sosie</code> : commande introuvable</strong> — ferme la fenêtre du Terminal (ou de PowerShell) et ouvres-en une nouvelle
+  (ou tape <code>~/.local/bin/sosie</code>).</li>
 <li><strong>« c’est à toi de le lancer… »</strong> — la commande a été lancée par une IA (Claude Code, Codex, Copilot…) : lance-la
-  toi-même dans l’application Terminal.</li>
-<li><strong>Le Finder dit que tu n’as pas l’autorisation d’ouvrir « Coffre »</strong> — c’est normal : il est fermé à clé. Ouvre-le
-  avec Sosie → « Ouvrir le coffre d’un projet » (ou <code>sosie coffre ouvrir</code>), puis referme-le.</li>
+  toi-même, depuis l’application Sosie ou l’application Terminal (PowerShell sur Windows).</li>
+<li><strong>Une fenêtre demande d’autoriser l’ouverture du coffre</strong> — la commande vient d’un éditeur où une IA peut taper des
+  commandes (VS Code…) ou d’un programme sans terminal. Autorise-la si c’est toi qui viens de la lancer, sinon refuse.</li>
+<li><strong>Le Finder (ou l’Explorateur) dit que tu n’as pas l’autorisation d’ouvrir « Coffre »</strong> — c’est normal : il est
+  fermé à clé. Ouvre-le avec Sosie → « Ouvrir le coffre d’un projet » (ou <code>sosie coffre ouvrir</code>), puis referme-le.</li>
 <li><strong>Claude Code refuse de démarrer à cause du bac à sable</strong> — tape <code>sosie configurer --bac-a-sable projets</code>.</li>
 <li><strong>R ou Quarto introuvable</strong> — installe-les (<a href="https://cran.r-project.org">R</a>, <a href="https://quarto.org">Quarto</a>).</li>
 <li><strong>« la ligne d’en-tête ressemble à des données personnelles »</strong> — la première ligne utile du fichier n’est pas
@@ -556,7 +635,7 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 <p>Les données individuelles ne sortent jamais de la bulle ; seuls des résultats anonymes (en pratique agrégés)
 en sortent, après validation. La méthode :</p>
 <ol>
-<li>Mettre au point le script sur ton Mac, avec l’IA, sur des données synthétiques :
+<li>Mettre au point le script sur ton ordinateur, avec l’IA, sur des données synthétiques :
    - la base synthétique <strong>ParaBios</strong> de la Plateforme des données de santé (juillet 2026, Licence Ouverte 2.0,
      archive d’environ 1,5 Go, 8 fichiers Parquet au schéma SNDS 2023 : 6 tables DCIR <code>ER_*</code> et les référentiels
      <code>IR_BEN_R</code>, <code>IR_IMB_R</code> ; pas de PMSI, pas de cohérence médicale) — volumineuse : travaille sur un échantillon :

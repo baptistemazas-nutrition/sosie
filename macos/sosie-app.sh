@@ -245,6 +245,52 @@ action_verifier() {
   finir $?
 }
 
+action_seance() {
+  exiger_sosie
+  local racine="$1" outil="$2" code
+  cd "$racine" || finir 1
+  titre "Séance sur les vraies données de « $(basename "$racine") », sans IA"
+  COFFRE_A_FERMER=1
+  if [ "$outil" = "rstudio" ]; then
+    "$SOSIE" seance --rstudio
+  else
+    "$SOSIE" seance --ouvrir
+  fi
+  code=$?
+  if [ "$code" = 0 ]; then bien "Coffre refermé à clé."; fi
+  finir "$code"
+}
+
+action_spotlight() {
+  exiger_sosie
+  titre "Exclure le coffre de la recherche Spotlight (à faire une fois)"
+  "$SOSIE" coffre ouvrir --silencieux || finir 1
+  COFFRE_A_FERMER=1
+  open "x-apple.systempreferences:com.apple.Spotlight-Settings.extension"
+  echo "macOS ne peut pas ajouter le coffre quand il est fermé à clé : il reste ouvert le temps de ce réglage."
+  echo
+  echo "1. Dans la fenêtre Spotlight qui vient de s'ouvrir, clique sur « Recherche et confidentialité… »."
+  echo "2. Clique sur +, puis choisis le dossier Coffre de ton dossier personnel :"
+  echo "   $(coffre)"
+  echo "   (dans la fenêtre de choix, ⇧⌘H ouvre ton dossier personnel)."
+  echo "3. Clique sur OK, puis sur Terminé."
+  echo
+  printf "Quand c'est fait, appuie sur Entrée : le coffre se refermera à clé. "
+  read -r -t 900 _ || true
+  "$SOSIE" coffre fermer --silencieux
+  COFFRE_A_FERMER=0
+  bien "Coffre refermé à clé."
+  finir 0
+}
+
+rstudio_installe() {
+  if [ -d /Applications/RStudio.app ] || [ -d "$HOME/Applications/RStudio.app" ]; then
+    echo oui
+  else
+    echo non
+  fi
+}
+
 action_etat() {
   exiger_sosie
   cd "$1" || finir 1
@@ -331,6 +377,9 @@ case "$action" in
   executer) action_executer "$1" "$2" ;;
   verifier) action_verifier "$1" ;;
   etat) action_etat "$1" ;;
+  seance) action_seance "$1" "$2" ;;
+  spotlight) action_spotlight ;;
+  rstudio) rstudio_installe ;;
   exemple) action_exemple "$1" ;;
   reparer) action_reparer ;;
   telecharger) d="$(mktemp -d "${TMPDIR:-/tmp}/sosie-telechargement.XXXXXX")" && telecharger_version "$d" ;;

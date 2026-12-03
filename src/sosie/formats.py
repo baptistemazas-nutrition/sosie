@@ -991,13 +991,59 @@ def environnement_r():
     import os
 
     env = dict(os.environ)
+    if sys.platform == "win32":
+        return env
     actuel = env.get("LC_ALL") or env.get("LC_CTYPE") or env.get("LANG") or ""
     if "UTF-8" not in actuel.upper() and "UTF8" not in actuel.upper():
         env["LC_ALL"] = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
     return env
 
 
+def version_r(dossier):
+    morceaux = re.findall(r"\d+", Path(dossier).name)
+    return tuple(int(m) for m in morceaux) if morceaux else (0,)
+
+
+def rscript_windows():
+    import os
+
+    candidats = []
+    try:
+        import winreg
+
+        for racine in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            for cle in (r"SOFTWARE\R-core\R64", r"SOFTWARE\R-core\R"):
+                try:
+                    with winreg.OpenKey(racine, cle) as k:
+                        dossier, _ = winreg.QueryValueEx(k, "InstallPath")
+                        candidats.append(Path(dossier) / "bin" / "Rscript.exe")
+                except OSError:
+                    continue
+    except ImportError:
+        pass
+    bases = []
+    for variable in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
+        valeur = os.environ.get(variable)
+        if valeur:
+            bases.append(Path(valeur) / "Programs" / "R" if variable == "LOCALAPPDATA" else Path(valeur) / "R")
+    installes = []
+    for base in bases:
+        try:
+            installes += [d for d in base.iterdir() if d.is_dir() and d.name.upper().startswith("R-")]
+        except OSError:
+            continue
+    for dossier in sorted(installes, key=version_r, reverse=True):
+        candidats.append(dossier / "bin" / "Rscript.exe")
+    for c in candidats:
+        if c.exists():
+            return str(c)
+    return None
+
+
 def trouver_rscript():
+    if sys.platform == "win32":
+        trouve = shutil.which("Rscript")
+        return trouve or rscript_windows()
     candidats = [
         shutil.which("Rscript"),
         "/usr/local/bin/Rscript",
@@ -1133,10 +1179,14 @@ def convertir_avec_r(chemin, fmt, cible):
         code = (f"e <- new.env(); n <- load({r_chaine(chemin)}, envir = e); "
                 "for (k in n) { v <- get(k, envir = e); if (is.data.frame(v)) assign(k, as.data.frame(v[!vapply(v, is.list, logical(1))]), envir = e) }; "
                 f"save(list = n, envir = e, file = {r_chaine(cible)})")
+    script = Path(cible).with_name(Path(cible).name + ".R")
     try:
-        r = subprocess.run([rscript, "--vanilla", "-e", code], capture_output=True, timeout=300, env=environnement_r())
+        script.write_text(code + "\n", encoding="utf-8")
+        r = subprocess.run([rscript, "--vanilla", str(script)], capture_output=True, timeout=300, env=environnement_r())
     except Exception:
         return False
+    finally:
+        script.unlink(missing_ok=True)
     return r.returncode == 0 and Path(cible).exists()
 
 
