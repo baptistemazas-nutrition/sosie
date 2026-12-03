@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.4.1 — décembre 2026
+
+- **Scripts R et fichier de démarrage de R** : quand le `~/.Rprofile` change de dossier (pour activer un projet renv, par exemple), un script lancé sur les vraies données ne trouvait plus `donnees/`, et ce qu'il écrivait dans `resultats/` pouvait atterrir hors du coffre. Sosie lit maintenant ce fichier, puis revient au dossier de la copie avant le script, avec `sosie executer` comme dans une séance sans IA (RStudio) ; les réglages du fichier (paquets, options) restent appliqués. Le fichier de démarrage du projet, ou celui qu'indique `R_PROFILE_USER`, est traité de la même façon.
+- **Nouveaux contrôles automatiques** : installation complète sur Mac et sur Windows avec un `~/.Rprofile` qui change de dossier ; non-régression d'un script R et d'une séance avec un tel fichier.
+
 ## 1.4.0 — décembre 2026
 
 - **Sosie sur Windows** (10 et 11), sans droits d'administrateur : application avec ses fenêtres Windows (raccourcis sur le Bureau et dans le menu Démarrer), mêmes actions que sur Mac. Le coffre (`C:\Users\toi\Coffre`) est fermé à clé par les droits d'accès de Windows et exclu de la recherche Windows. Windows ne permet ni bac à sable ni coupure d'Internet : avant de lancer un script sur les vraies données, sosie y cherche les accès à Internet (téléchargement, courriel, connexion à un serveur, installation de paquets) et demande confirmation ; pendant l'exécution, il surveille le projet et les dossiers personnels (Bureau, Documents, Téléchargements, OneDrive). Claude Code reçoit ses règles d'interdiction, sans bac à sable (il n'en a pas sur Windows).

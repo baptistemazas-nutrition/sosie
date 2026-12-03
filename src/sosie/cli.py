@@ -835,8 +835,8 @@ def diagnostiquer_echec(journal, infos):
         conseils_.append("R n'a pas pu créer son dossier temporaire : relance la commande ; si l'erreur revient, lance « sosie etat ».")
     profil_r = demarrage_r(infos)
     if profil_r and (RE_FICHIER_ABSENT.search(journal) or RE_ACCES_REFUSE.search(journal)):
-        conseils_.append(f"R lit au démarrage ton fichier {profil_r} avant le script : s'il change de dossier (setwd), "
-                         "lit ou écrit ailleurs, le script échoue dans le coffre. Ouvre-le et retire ces lignes "
+        conseils_.append(f"R lit au démarrage ton fichier {profil_r} avant le script : s'il lit ou écrit des fichiers "
+                         "ailleurs que dans le projet, le script échoue dans le coffre. Ouvre-le et retire ces lignes "
                          f"({commande_ouvrir_texte(profil_r)}), puis relance.")
     if RE_FICHIER_ABSENT.search(journal):
         conseils_.append("Un fichier attendu est absent : si un autre script le fabrique, lance-les à la suite "

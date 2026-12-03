@@ -49,6 +49,23 @@ ferme || echouer "coffre ouvert après « sosie executer »"
 "$PY" -m sosie verifier
 ferme || echouer "coffre ouvert après « sosie verifier »"
 find resultats_verifies -name effectif.csv | grep -q . || echouer "résultat vérifié absent"
+if command -v Rscript >/dev/null 2>&1; then
+  printf 'setwd(tempdir())\n' > "$TMP/profil_qui_deplace.R"
+  cat > scripts/effectif.R <<'REOF'
+p <- read.csv2("donnees/patients.csv", fileEncoding = "latin1")
+dir.create("resultats", showWarnings = FALSE)
+write.csv(data.frame(n = nrow(p)), "resultats/effectif_r.csv", row.names = FALSE)
+REOF
+  R_PROFILE_USER="$TMP/profil_qui_deplace.R" "$PY" -m sosie executer scripts/effectif.R || echouer "script R perdu par un profil R qui change de dossier"
+  ferme || echouer "coffre ouvert après « sosie executer » (R)"
+  mkdir -p "$TMP/maison_r"
+  printf 'setwd(tempdir())\n' > "$TMP/maison_r/.Rprofile"
+  "$PY" -m sosie seance --laisser-ouvert >/dev/null || echouer "« sosie seance » a échoué"
+  SEANCE="$(find "$COFFRE/$NOM/seances" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
+  [ "$(cd "$SEANCE" && HOME="$TMP/maison_r" Rscript -e 'cat(file.exists("donnees/patients.csv"))')" = TRUE ] || echouer "séance : un profil R qui change de dossier perd les données"
+  "$PY" -m sosie coffre fermer --silencieux
+  ferme || echouer "coffre ouvert après la séance"
+fi
 for marqueur in CODEX_THREAD_ID=essai GEMINI_CLI=1 CURSOR_AGENT=1 AI_AGENT=github-copilot OPENCODE=1; do
   if env "$marqueur" "$PY" -m sosie coffre ouvrir 2>/dev/null; then echouer "$marqueur : coffre ouvert par une IA"; fi
   if env "$marqueur" "$PY" -m sosie executer scripts/essai.py 2>/dev/null; then echouer "$marqueur : exécution acceptée"; fi
