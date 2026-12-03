@@ -68,9 +68,10 @@ Il te faut macOS 12 ou plus récent et Internet (ta box plutôt que le réseau d
 3. Si macOS demande l'accès à un dossier, clique sur **Autoriser**.
 4. Quand « Installation terminée » s'affiche, ferme la fenêtre et ouvre l'application **Sosie** (Dock, ou
    <kbd>⌘</kbd> <kbd>Espace</kbd> puis « Sosie »).
-5. Une fois pour toutes, exclus le coffre de Spotlight : *Réglages Système › Spotlight › Confidentialité de la
-   recherche*, bouton `+`, dossier `Coffre` de ton dossier personnel (avant macOS 26 : *Siri et Spotlight ›
-   Confidentialité de Spotlight*). Sinon, le contenu des vraies données peut entrer dans l'index de recherche du Mac.
+5. Une fois pour toutes, exclus le coffre de Spotlight : *Réglages Système › Spotlight*, bouton **Recherche et
+   confidentialité…** en bas de la page, puis `+` et le dossier `Coffre` de ton dossier personnel (avant macOS 26 :
+   *Siri et Spotlight › Confidentialité de Spotlight*). Sinon, le contenu des vraies données peut entrer dans l'index
+   de recherche du Mac.
 
 Outil seul, sans l'application : dans le Terminal, place-toi dans le dossier puis tape `sh installer.sh`.
 
@@ -294,7 +295,7 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 - Il n'y a pas de seuil unique : 11 est l'usage le plus courant en santé (effectifs de 1 à 10 masqués). Attention
   au « secret secondaire » : une case masquée qui se recalcule à partir d'un total et des autres cases.
 - Garde le coffre hors des dossiers synchronisés (iCloud Drive, Google Drive, Dropbox) et active FileVault.
-- Exclus le coffre de Spotlight : *Réglages Système › Spotlight › Confidentialité de la recherche* › `+` › dossier
+- Exclus le coffre de Spotlight : *Réglages Système › Spotlight › Recherche et confidentialité…* › `+` › dossier
   `Coffre` (avant macOS 26 : *Siri et Spotlight › Confidentialité de Spotlight*). Le marqueur que `sosie` pose dans
   le coffre (`.metadata_never_index`) n'est plus respecté par les versions récentes de macOS.
 - Time Machine sauvegarde aussi le coffre (les sauvegardes tournent avec les droits du système) : chiffre le disque

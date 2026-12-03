@@ -192,9 +192,10 @@ autres) et <code>GEMINI.md</code> (Gemini). À une IA de discussion, donne <code
 <li>Si macOS demande l’accès à un dossier, clique sur <strong>Autoriser</strong>.</li>
 <li>Quand « Installation terminée » s’affiche, ferme la fenêtre et ouvre l’application <strong>Sosie</strong> (Dock, ou
    <kbd>⌘</kbd> <kbd>Espace</kbd> puis « Sosie »).</li>
-<li>Une fois pour toutes, exclus le coffre de Spotlight : <em>Réglages Système › Spotlight › Confidentialité de la
-   recherche</em>, bouton <code>+</code>, dossier <code>Coffre</code> de ton dossier personnel (avant macOS 26 : <em>Siri et Spotlight ›
-   Confidentialité de Spotlight</em>). Sinon, le contenu des vraies données peut entrer dans l’index de recherche du Mac.</li>
+<li>Une fois pour toutes, exclus le coffre de Spotlight : <em>Réglages Système › Spotlight</em>, bouton <strong>Recherche et
+   confidentialité…</strong> en bas de la page, puis <code>+</code> et le dossier <code>Coffre</code> de ton dossier personnel (avant macOS 26 :
+   <em>Siri et Spotlight › Confidentialité de Spotlight</em>). Sinon, le contenu des vraies données peut entrer dans l’index
+   de recherche du Mac.</li>
 </ol>
 <p>Outil seul, sans l’application : dans le Terminal, place-toi dans le dossier puis tape <code>sh installer.sh</code>.</p>
 <p>L’installation télécharge <code>uv</code> (gestionnaire Python) puis Python 3.12 et les bibliothèques, crée le coffre
@@ -453,7 +454,7 @@ convertit de la même façon les vrais fichiers, donc le script lit le même nom
 <li>Il n’y a pas de seuil unique : 11 est l’usage le plus courant en santé (effectifs de 1 à 10 masqués). Attention
   au « secret secondaire » : une case masquée qui se recalcule à partir d’un total et des autres cases.</li>
 <li>Garde le coffre hors des dossiers synchronisés (iCloud Drive, Google Drive, Dropbox) et active FileVault.</li>
-<li>Exclus le coffre de Spotlight : <em>Réglages Système › Spotlight › Confidentialité de la recherche</em> › <code>+</code> › dossier
+<li>Exclus le coffre de Spotlight : <em>Réglages Système › Spotlight › Recherche et confidentialité…</em> › <code>+</code> › dossier
   <code>Coffre</code> (avant macOS 26 : <em>Siri et Spotlight › Confidentialité de Spotlight</em>). Le marqueur que <code>sosie</code> pose dans
   le coffre (<code>.metadata_never_index</code>) n’est plus respecté par les versions récentes de macOS.</li>
 <li>Time Machine sauvegarde aussi le coffre (les sauvegardes tournent avec les droits du système) : chiffre le disque

@@ -35,10 +35,12 @@ INTERDITS = {
     "chaque action du menu": "toutes les actions du menu n'ont pas de commande équivalente",
     "l'ia ne peut pas les lancer": "sosie etat et sosie coffre fermer restent permis à une IA",
     "clic droit → ouvrir → ouvrir": "depuis macOS 15 il faut passer par « Ouvrir quand même »",
+    "confidentialité de la recherche": "dans Réglages Système › Spotlight, le bouton s'appelle « Recherche et confidentialité… »",
 }
 OBLIGATOIRES = {
-    "LISEZMOI.md": ["Ouvrir quand même", "Confidentialité de la recherche", "--internet"],
-    "docs/index.html": ["Ouvrir quand même", "Confidentialité de la recherche"],
+    "LISEZMOI.md": ["Ouvrir quand même", "Recherche et confidentialité", "--internet"],
+    "docs/index.html": ["Ouvrir quand même", "Recherche et confidentialité"],
+    "macos/mode-emploi.html": ["Recherche et confidentialité"],
 }
 TAMPONS = {"t-ok": OK, "t-revoir": REVOIR, "t-bloque": BLOQUE, "t-voir": VOIR}
 

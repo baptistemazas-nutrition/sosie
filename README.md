@@ -27,7 +27,7 @@ Sosie range les vraies données dans un **coffre fermé à clé**, fabrique un *
    - fait un essai complet sur des données fictives (coupure d'Internet comprise), puis l'efface.
 
    Le compte rendu est dans `journaux/installation.txt` (non suivi par git).
-3. Une fois pour toutes, exclus le coffre de Spotlight : *Réglages Système › Spotlight › Confidentialité de la recherche* › `+` › dossier `Coffre`.
+3. Une fois pour toutes, exclus le coffre de Spotlight : *Réglages Système › Spotlight*, bouton *Recherche et confidentialité…* en bas, puis `+` › dossier `Coffre`.
 4. Ouvre **Sosie** › **Nouveau projet**, donne un nom, choisis ta base : elle part dans le coffre, le sosie est fabriqué et le projet s'ouvre dans VS Code.
 
 **Mettre à jour** : Sosie › *Réparer ou mettre à jour sosie* télécharge la dernière version et réinstalle tout (ou, dans GitHub Desktop, *Fetch origin* puis *Pull*, et de nouveau `Installer Sosie.command`). Dans chaque projet, refais ensuite le sosie (*Refaire le sosie d'un projet*) pour profiter des corrections.
