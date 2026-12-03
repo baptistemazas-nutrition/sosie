@@ -174,6 +174,66 @@ ouvrir_resultats_reels() {
   fi
 }
 
+ouvrir_rstudio() {
+  local racine="$1" rproj
+  [ "$(rstudio_installe)" = oui ] || { echo "RStudio est introuvable." >&2; return 1; }
+  rproj="$(find "$racine" -maxdepth 1 -name '*.Rproj' 2>/dev/null | sort | head -n 1)"
+  if [ -z "$rproj" ]; then
+    rproj="$racine/$(basename "$racine").Rproj"
+    printf 'Version: 1.0\n\nRestoreWorkspace: No\nSaveWorkspace: No\nAlwaysSaveHistory: No\n\nEnableCodeIndexing: Yes\nUseSpacesForTab: Yes\nNumSpacesForTab: 2\nEncoding: UTF-8\n' > "$rproj" || return 1
+  fi
+  open -a RStudio "$rproj"
+}
+
+chemin_reel() {
+  (cd "$1" 2>/dev/null && pwd -P)
+}
+
+exporter_donnees() {
+  local racine="$1" destination source cible e code=0 coffre_reel
+  destination="$(chemin_reel "$2")"
+  if [ -z "$destination" ]; then
+    echo "Dossier introuvable : $2" >&2
+    return 1
+  fi
+  case "$destination/" in
+    "$(chemin_reel "$racine")/"*)
+      echo "Choisis un dossier hors du projet : l'IA lit tout ce qui s'y trouve." >&2
+      return 1 ;;
+  esac
+  coffre_reel="$(chemin_reel "$(dirname "$(coffre)")")/$(basename "$(coffre)")"
+  case "$destination/" in
+    "$coffre_reel/"*)
+      echo "Choisis un dossier hors du coffre." >&2
+      return 1 ;;
+  esac
+  ouvrir_coffre || return 1
+  source="$(coffre_projet "$racine")/donnees"
+  if [ ! -d "$source" ]; then
+    "$SOSIE" coffre fermer --silencieux
+    echo "Ce projet n'a pas encore de vraies données au coffre." >&2
+    return 1
+  fi
+  cible="$destination/$(basename "$racine") - vraies données"
+  if [ -e "$cible" ]; then
+    cible="$cible $(date +%Y-%m-%d_%Hh%M%S)"
+  fi
+  mkdir -p "$cible" || code=1
+  if [ "$code" = 0 ]; then
+    for e in "$source"/*; do
+      [ -e "$e" ] || continue
+      ditto "$e" "$cible/$(basename "$e")" || code=1
+    done
+  fi
+  "$SOSIE" coffre fermer --silencieux
+  if [ "$code" != 0 ]; then
+    echo "La copie n'a pas pu être faite." >&2
+    return 1
+  fi
+  open "$cible"
+  printf '%s\n' "$cible"
+}
+
 spotlight_ouvrir() {
   exiger_sosie
   "$SOSIE" coffre ouvrir --silencieux || return 1
@@ -469,6 +529,8 @@ case "$action" in
   montrer) montrer "$1" ;;
   montrer-resultats) montrer_resultats "$1" ;;
   ouvrir-resultats-reels) ouvrir_resultats_reels "$1" ;;
+  ouvrir-rstudio) ouvrir_rstudio "$1" ;;
+  exporter-donnees) exporter_donnees "$1" "$2" ;;
   mode-emploi) open "$RESSOURCES/mode-emploi.html" ;;
   spotlight-ouvrir) spotlight_ouvrir ;;
   nouveau) action_nouveau "$@" ;;

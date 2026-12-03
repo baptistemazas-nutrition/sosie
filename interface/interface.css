@@ -248,17 +248,17 @@ h1, h2, h3 { margin: 0; }
 .lien { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--amethyste); font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .lien:hover { color: var(--amethyste-fonce); }
 
-.sans-ia {
+.montrer-ia {
   display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center;
   margin-top: 18px; padding: 20px 22px;
   border-radius: 18px;
   background: var(--lilas-pale);
   box-shadow: inset 0 0 0 1px var(--lilas-trait);
 }
-.sans-ia > svg { width: 30px; height: 30px; color: var(--amethyste); grid-row: span 2; align-self: start; margin-top: 2px; }
-.sans-ia h3 { font: 650 15.5px/1.3 var(--texte); }
-.sans-ia p { margin: 2px 0 0; color: var(--doux); font-size: 13.5px; }
-.sans-ia .rangee { grid-column: 2; margin-top: 12px; }
+.montrer-ia > svg { width: 30px; height: 30px; color: var(--amethyste); grid-row: span 2; align-self: start; margin-top: 2px; }
+.montrer-ia h3 { font: 650 15.5px/1.3 var(--texte); }
+.montrer-ia p { margin: 2px 0 0; color: var(--doux); font-size: 13.5px; }
+.montrer-ia .rangee { grid-column: 2; margin-top: 12px; }
 
 .pied-projet { display: flex; flex-wrap: wrap; gap: 6px 4px; margin-top: 16px; }
 

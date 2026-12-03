@@ -153,15 +153,16 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
     <li><b>Ouvre Sosie</b> (sur Mac : Dock, ou <kbd>⌘</kbd>&nbsp;<kbd>Espace</kbd> puis « Sosie » ; sur Windows : Bureau ou menu Démarrer) et choisis <span class="menu">Nouveau projet</span>, dans la colonne de gauche. Pour essayer d’abord sans risque : <span class="menu">Projet d’exemple</span>, avec des données fictives et un script prêt à lancer.</li>
     <li><b>Choisis ta base</b> (<span class="menu">Des fichiers…</span> ou <span class="menu">Un dossier…</span>) et laisse <span class="menu">Les déplacer au coffre</span> : elle part dans le coffre et ne reste nulle part ailleurs.</li>
     <li><b>Vérifie le nom proposé</b> et le dossier du projet (au début, <code>Documents/Projets sosie</code>), puis <span class="menu">Créer le projet</span> : Sosie fabrique le sosie sous tes yeux.</li>
-    <li><b>Écris ton code avec l’IA</b> : <span class="menu">Ouvrir dans VS Code</span>, puis demande à ton assistant (Claude Code, Copilot…), par exemple : « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d’analyse. » L’IA écrit et teste ses scripts sur le sosie.</li>
-    <li><b>Quand un script est prêt</b> : dans Sosie, sur la page du projet, <span class="menu">Lancer un script…</span>. Il tourne sur les vraies données, dans le coffre (sur Mac, sans accès à Internet ; sur Windows, après avoir vérifié qu’il n’y fait pas appel), puis chaque résultat est vérifié.</li>
-    <li><b>Tes vrais résultats</b> sont pour toi : <span class="menu">Voir les vrais résultats</span>. L’IA, elle, ne lit que <code>resultats_verifies/</code> : demande-lui « Lis resultats_verifies/ et interprète. »</li>
+    <li><b>Écris ton code avec l’IA</b>, dans l’outil de ton choix : <span class="menu">Ouvrir dans VS Code</span>, <span class="menu">Ouvrir dans RStudio</span> ou <span class="menu">Ouvrir le dossier du projet</span>. Demande par exemple à ton assistant : « Lis donnees/FICHE_SOSIE.md et propose-moi un plan d’analyse. » L’IA écrit et teste ses scripts sur le sosie.</li>
+    <li><b>Quand ton code est prêt</b>, ferme ton IA et reprends-le sur tes vraies données : <span class="menu">Travailler sur les vraies données…</span>, puis <span class="menu">Ouvrir dans RStudio</span> ou <span class="menu">Ouvrir le dossier</span>. Sosie prépare dans le coffre une copie de travail (tes scripts et tes vraies données, aux mêmes noms que le sosie) : ton code s’y lance tel quel. Besoin de tes fichiers ailleurs : <span class="menu">Récupérer une copie hors du coffre…</span>.</li>
+    <li><b>Pour montrer des résultats à l’IA</b> : <span class="menu">Lancer un script…</span>. Sosie le lance dans le coffre (sur Mac, sans accès à Internet ; sur Windows, après avoir vérifié qu’il n’y fait pas appel), vérifie chaque résultat et ne copie que les résultats sans risque dans <code>resultats_verifies/</code>, que l’IA peut lire. <span class="menu">Voir les vrais résultats</span> te montre tout.</li>
   </ol>
 </section>
 
 <section>
   <h2>Regarder les vraies données, sans IA</h2>
-  <p>Pour explorer toi-même les vraies données ou dérouler ton script pas à pas : ferme les outils d’IA (VS Code, ChatGPT…), puis, sur la page du projet, <span class="menu">Travailler sur les vraies données, sans IA</span> et <span class="menu">Ouvrir dans RStudio</span> (ou <span class="menu">Ouvrir le dossier</span>). Sosie prépare dans le coffre une copie de travail (tes scripts et les vraies données, aux mêmes noms que le sosie), que tu ouvres avec RStudio, SPSS, Stata, jamovi, JASP ou Python. Laisse coupé l’assistant d’IA de RStudio (<i>Tools › Global Options › Assistant › None</i>) : Sosie te prévient s’il est activé. Quand tu as fini, reviens dans Sosie et clique sur <span class="menu">J’ai fini : refermer le coffre à clé</span>.</p>
+  <p>Pour reprendre ton code sur tes vraies données, les explorer toi-même ou dérouler ton script pas à pas : ferme les outils d’IA (VS Code, ChatGPT…), puis, sur la page du projet, <span class="menu">Travailler sur les vraies données…</span> et <span class="menu">Ouvrir dans RStudio</span> (ou <span class="menu">Ouvrir le dossier</span>). Sosie prépare dans le coffre une copie de travail (tes scripts et les vraies données, aux mêmes noms que le sosie), que tu ouvres avec RStudio, SPSS, Stata, jamovi, JASP ou Python. Laisse coupé l’assistant d’IA de RStudio (<i>Tools › Global Options › Assistant › None</i>) : Sosie te prévient s’il est activé. Quand tu as fini, reviens dans Sosie et clique sur <span class="menu">J’ai fini : refermer le coffre à clé</span>.</p>
+  <p>Le coffre n’est pas une prison : <span class="menu">Récupérer une copie hors du coffre…</span> copie tes vraies données dans le dossier de ton choix, hors du projet. Cette copie n’est plus protégée : garde-la loin de tes outils d’IA.</p>
 </section>
 
 <section>
@@ -179,7 +180,7 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 24px 56px; color: var(--do
 <section>
   <h2>Les règles d’or</h2>
   <ul class="regles">
-    <li>Les vraies données ne vivent <b>que dans le coffre</b>. Jamais dans le dossier du projet, jamais dans Téléchargements.</li>
+    <li>Les vraies données vivent <b>dans le coffre</b>, jamais dans le dossier du projet. Si tu en sors une copie pour travailler sans IA, range-la hors du projet, loin de tes outils d’IA, et supprime-la quand tu as fini.</li>
     <li>N’ajoute jamais le dossier <code>Coffre</code> à un outil d’IA : l’application Claude (« ajouter un dossier »), ChatGPT, Copilot, Cursor, Codex… Quand tu l’ouvres pour regarder tes données, referme-le (« Refermer le coffre à clé »).</li>
     <li>Ne copie-colle jamais une vraie valeur ou un résultat non vérifié dans une conversation.</li>
     <li>Ouvre VS Code <b>sur le dossier du projet</b> (Sosie le fait pour toi), pas sur tout ton dossier <code>Documents</code> : ce sont les consignes du projet qui guident l’IA.</li>

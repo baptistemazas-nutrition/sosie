@@ -15,7 +15,7 @@ Sosie range les vraies données dans un **coffre fermé à clé**, fabrique un *
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/visuels/cycle-sombre.png">
-  <img src="docs/visuels/cycle-clair.png" width="100%" alt="Le cycle en quatre temps. 1, le coffre : tes vraies données, fermées à clé sur ton ordinateur. 2, le sosie : un double fictif sur lequel l'IA écrit et teste ton code. 3, l'exécution : ton code tourne sur les vraies données, ici. 4, la vérification : seuls les résultats jugés sans risque reviennent à l'IA.">
+  <img src="docs/visuels/cycle-clair.png" width="100%" alt="Le cycle en quatre temps. 1, le coffre : tes vraies données, fermées à clé sur ton ordinateur. 2, le sosie : un double fictif sur lequel l'IA écrit et teste ton code. 3, l'exécution : ton code, repris sur tes vraies données, chez toi. 4, la vérification : si tu veux, seuls les résultats sans risque vont à l'IA.">
 </picture>
 
 ## Installer (Mac ou Windows, une ligne à copier)
@@ -38,7 +38,7 @@ En quelques minutes (connexion Internet nécessaire), l'installation :
 - installe l'application **Sosie** (Dock sur Mac ; Bureau et menu Démarrer sur Windows) ;
 - fait un essai complet sur des données fictives, puis l'efface.
 
-Ensuite, ouvre **Sosie** › **Nouveau projet** et choisis ta base : elle part dans le coffre et le sosie est fabriqué. Chaque projet a sa page, en trois étapes : *tes vraies données, au coffre* ; *ton code, avec l'IA* (dans VS Code ou l'éditeur de ton choix) ; *ton code, sur les vraies données* (« Lancer un script… », puis « Voir les vrais résultats »). Pour essayer sans risque : *Projet d'exemple*, avec des données fictives et un script prêt à lancer. Sur Mac, fais une fois Réglages › *Exclure le coffre de Spotlight*.
+Ensuite, ouvre **Sosie** › **Nouveau projet** et choisis ta base : elle part dans le coffre et le sosie est fabriqué. Chaque projet a sa page, en trois étapes : *tes vraies données, au coffre* ; *ton code, avec l'IA*, dans l'outil de ton choix (VS Code, RStudio, Positron…) ; *ton code, sur les vraies données* : ton IA fermée, tu le reprends sur ta vraie base, dans ton logiciel. Pour montrer des résultats à l'IA, « Lancer un script… » les fait vérifier d'abord. Pour essayer sans risque : *Projet d'exemple*, avec des données fictives et un script prêt à lancer. Sur Mac, fais une fois Réglages › *Exclure le coffre de Spotlight*.
 
 Autres façons : télécharger l'archive ZIP (ou cloner le dépôt dans GitHub Desktop), puis double-cliquer sur `Installer Sosie.command` (Mac) ou `windows\Installer Sosie.cmd` (Windows). Le compte rendu est dans `journaux/installation.txt` (Mac, non suivi par git) ou `%LOCALAPPDATA%\Sosie\journaux\installation.txt` (Windows). `sh installer.sh` installe seulement l'outil en ligne de commande (Mac, Linux).
 
@@ -54,7 +54,8 @@ Autres façons : télécharger l'archive ZIP (ou cloner le dépôt dans GitHub D
 | Revérifier les résultats | `sosie verifier` |
 | Vérifier la protection | `sosie etat` |
 | Ouvrir le coffre du projet…, puis Refermer le coffre à clé | `sosie coffre ouvrir` puis `sosie coffre fermer` |
-| Travailler sur les vraies données, sans IA | `sosie seance --rstudio` |
+| Travailler sur les vraies données…, puis Ouvrir dans RStudio | `sosie seance --rstudio` |
+| Récupérer une copie hors du coffre… | `sosie coffre ouvrir`, copie du dossier `donnees/` du coffre du projet, puis `sosie coffre fermer` |
 
 Ces commandes, sauf `sosie etat` et `sosie coffre fermer`, refusent de tourner si c'est une IA qui les lance : c'est toi qui touches aux vraies données. Lancées depuis le terminal d'un éditeur où une IA peut taper des commandes (VS Code…), elles demandent d'abord ta confirmation dans une fenêtre. Sur Mac, le script tourne dans un bac à sable de macOS, sans accès à Internet ; sur Windows, Sosie vérifie avant qu'il ne fait pas appel à Internet. L'IA ne lit que `donnees/` (le sosie) et `resultats_verifies/`.
 
