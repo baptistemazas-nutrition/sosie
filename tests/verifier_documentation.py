@@ -198,6 +198,9 @@ def verifier_versions():
     controle(journal == __version__, f"CHANGELOG.md ({journal}) = sosie {__version__}")
     controle(site is not None and site.group(1) == __version__,
              f"site ({site.group(1) if site else 'absent'}) = sosie {__version__}")
+    citation = re.search(r"^version: *\"?(\d+\.\d+\.\d+)", lire("CITATION.cff"), flags=re.M)
+    controle(citation is not None and citation.group(1) == __version__,
+             f"CITATION.cff ({citation.group(1) if citation else 'absent'}) = sosie {__version__}")
     controle(SEUIL_DEFAUT == 11, "seuil par défaut de 11, comme l'écrivent la documentation et le site")
 
 

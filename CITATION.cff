@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "Si Sosie vous a servi dans un travail publié, merci de le citer comme indiqué ci-dessous."
+type: software
+title: "Sosie : travailler avec l'IA sur des bases de données de santé, sans jamais lui montrer les vraies"
+abstract: >-
+  Sosie range les vraies données dans un coffre fermé à clé, fabrique un sosie
+  fictif de la base (mêmes fichiers, mêmes colonnes, mêmes formats et mêmes
+  pièges, aucune vraie personne), lance sur les vraies données les scripts que
+  l'IA a écrits sur le sosie, puis vérifie ce qu'ils produisent avant de le lui
+  montrer.
+authors:
+  - family-names: Mazas
+    given-names: Baptiste
+    affiliation: "Service de Nutrition, Hôpital Pitié-Salpêtrière, AP-HP ; NutriOmics, Inserm, Sorbonne Université, Paris, France"
+version: 1.4.0
+date-released: 2026-12-03
+license: AGPL-3.0-only
+repository-code: "https://github.com/baptistemazas-nutrition/sosie"
+url: "https://baptistemazas-nutrition.github.io/sosie/"
+keywords:
+  - données de santé
+  - confidentialité
+  - pseudonymisation
+  - données synthétiques
+  - intelligence artificielle
+  - recherche clinique

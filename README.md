@@ -105,8 +105,16 @@ Ces commandes, sauf `sosie etat` et `sosie coffre fermer`, refusent de tourner s
 - Identité visuelle : `outils/visuels.html` est la source de l'icône, des bannières et de l'image d'aperçu ; `python3 outils/fabriquer_visuels.py` les régénère (Playwright et Pillow).
 - Conventions : textes et code en français, pas de commentaires dans le code, version dans `src/sosie/__init__.py` et `pyproject.toml`.
 
-## Propriété intellectuelle
+## Comment citer
 
-© 2026 Baptiste Mazas, tous droits réservés. Sosie s'installe et s'utilise librement à titre personnel ou pour les soins, l'enseignement et la recherche académique. Le code, les textes et le design ne peuvent être ni copiés, ni modifiés, ni redistribués, ni exploités commercialement sans mon accord écrit : voir la [licence](LICENSE). Les caractères EB Garamond et Atkinson Hyperlegible, eux, restent sous leur propre licence libre (OFL, voir `docs/polices/`).
+Pour citer Sosie dans un article, une thèse ou un mémoire, en précisant la version utilisée :
 
-Vous souhaitez développer ce projet avec moi, l'intégrer à votre offre ou obtenir une licence ? Écrivez-moi sur [LinkedIn](https://www.linkedin.com/in/baptiste-mazas-577219182/).
+Mazas B. Sosie : travailler avec l'IA sur des bases de données de santé, sans jamais lui montrer les vraies [logiciel]. 2026. https://github.com/baptistemazas-nutrition/sosie
+
+Le fichier [CITATION.cff](CITATION.cff) donne ces informations dans un format que lisent les gestionnaires de références comme Zotero ; sur GitHub, le bouton « Cite this repository » les met en forme (APA, BibTeX). Le code est archivé à long terme par [Software Heritage](https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/baptistemazas-nutrition/sosie).
+
+## Licence
+
+© 2026 Baptiste Mazas. Sosie est un logiciel libre et gratuit, publié sous licence [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0) : chacun peut l'installer, l'utiliser, l'étudier, le modifier et le partager sans rien payer. En échange, toute version modifiée diffusée, y compris lorsqu'elle est proposée en ligne comme un service, doit rester sous la même licence et publier son code : personne ne peut en faire un produit fermé. Les caractères EB Garamond et Atkinson Hyperlegible restent sous leur propre licence libre (OFL, voir `docs/polices/`).
+
+Vous souhaitez développer ce projet avec moi ? Écrivez-moi sur [LinkedIn](https://www.linkedin.com/in/baptiste-mazas-577219182/).
